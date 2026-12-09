@@ -169,7 +169,7 @@ export class FighterView {
     if (target !== this.opacity) {
       this.opacity = target;
       for (const m of this.model.meshes) { m.material.transparent = target < 1; m.material.opacity = target; m.material.needsUpdate = true; }
-      this.model.outlineMesh.visible = target === 1;
+      if (this.model.outlineMesh) this.model.outlineMesh.visible = target === 1;
     }
   }
 

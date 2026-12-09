@@ -71,10 +71,10 @@ export class MapView {
       this.instanced(new THREE.DodecahedronGeometry(1, 0), toon(col), m, { outline: false, shadow: false });
     }
     if (th === 'forest' || th === 'desert') {
-      const pts = pick(th === 'forest' ? 0.6 : 0.12);
-      const blade = mergeGeometries([cone(0.05, 0.32, [0, 0.16, 0], [0, 0, 0.25]), cone(0.045, 0.26, [0.06, 0.13, 0.02], [0.1, 0, -0.35]), cone(0.045, 0.28, [-0.05, 0.14, -0.03], [-0.2, 0, 0.1])]);
+      const pts = pick(th === 'forest' ? 0.45 : 0.1);
+      const blade = mergeGeometries([new THREE.BoxGeometry(0.22, 0.24, 0.02).translate(0, 0.12, 0), new THREE.BoxGeometry(0.02, 0.2, 0.2).translate(0, 0.1, 0)]);
       const m = [], c = [];
-      for (const t of pts) for (let n = 0; n < (th === 'forest' ? 2 : 1); n++) {
+      for (const t of pts) for (let n = 0; n < 1; n++) {
         const [x, z] = jitter(t); const k = 0.8 + R() * 0.7; m.push(M(x, 0, z, R() * 6, k, k, k));
         c.push(new THREE.Color(th === 'forest' ? 0x4faa3a : 0xa39a45).offsetHSL((R() - 0.5) * 0.04, 0, (R() - 0.5) * 0.12));
       }
@@ -288,8 +288,8 @@ export class MapView {
     }
     const wallMat = th === 'frozen' ? toon(0xffffff, { transparent: true, opacity: 0.92 }) : toon(0xffffff);
     applyWorldPattern(wallMat, { desert: 'blocks', forest: 'mossy', lab: 'panels', frozen: 'ice' }[th], { accent: th === 'forest' ? 0x4f9a35 : 0xffffff, glow: T.glow ?? 0x52f3ff });
-    this.instanced(roundedBox(1, 1, 1, 0.14), wallMat, wm, { receive: true, colors: wc });
-    this.instanced(roundedBox(1, 0.12, 1, 0.05), toon(T.wallTop), caps, { outline: false });
+    this.instanced(roundedBox(1, 1, 1, 0.14, [0, 0, 0], [0, 0, 0], 1), wallMat, wm, { receive: true, colors: wc });
+    this.instanced(roundedBox(1, 0.12, 1, 0.05, [0, 0, 0], [0, 0, 0], 1), toon(T.wallTop), caps, { outline: false });
     if (th === 'lab') this.instanced(roundedBox(1.04, 0.07, 1.04, 0.02, [0, 0.4, 0]), new THREE.MeshBasicMaterial({ color: T.glow }), wm.map((m) => m.clone()), { outline: false, shadow: false });
 
     // ---- destructible obstacles (crates / barrels / tech crates / snowy crates)
@@ -301,7 +301,7 @@ export class MapView {
       this.register(this.instanced(barrel, applyWorldPattern(toon(T.crate), 'wood'), xm, { receive: true }), ids, xm);
       this.register(this.instanced(mergeGeometries([torus(0.42, 0.035, [0, -0.25, 0], [Math.PI / 2, 0, 0]), torus(0.42, 0.035, [0, 0.25, 0], [Math.PI / 2, 0, 0])]), toon(0x5d6577), xm, { outline: false }), ids, xm);
     } else {
-      this.register(this.instanced(roundedBox(0.94, 0.94, 0.94, 0.1), th === 'lab' ? applyWorldPattern(toon(T.crate), 'panels', { glow: T.glow }) : applyWorldPattern(toon(T.crate), 'wood'), xm, { receive: true }), ids, xm);
+      this.register(this.instanced(roundedBox(0.94, 0.94, 0.94, 0.1, [0, 0, 0], [0, 0, 0], 1), th === 'lab' ? applyWorldPattern(toon(T.crate), 'panels', { glow: T.glow }) : applyWorldPattern(toon(T.crate), 'wood'), xm, { receive: true }), ids, xm);
       const frame = mergeGeometries([
         roundedBox(0.98, 0.14, 0.16, 0.05, [0, 0.42, 0.42], [0, 0, 0], 1), roundedBox(0.98, 0.14, 0.16, 0.05, [0, -0.42, 0.42], [0, 0, 0], 1),
         roundedBox(0.98, 0.14, 0.16, 0.05, [0, 0.42, -0.42], [0, 0, 0], 1), roundedBox(0.98, 0.14, 0.16, 0.05, [0, -0.42, -0.42], [0, 0, 0], 1),
@@ -331,9 +331,9 @@ export class MapView {
       sh.fragmentShader = 'uniform vec3 uPlayer; uniform float uFade; varying vec3 vBushW;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= mix(0.3, 1.0, smoothstep(uFade - 0.5, uFade + 0.3, distance(vBushW.xz, uPlayer.xz)));\n#include <opaque_fragment>');
     };
     bushMat.customProgramCacheKey = () => 'bush-fade';
-    const bushGeo = new THREE.IcosahedronGeometry(1, 1);
+    const bushGeo = new THREE.IcosahedronGeometry(1, 0);
     this.instanced(bushGeo, bushMat, bm, { outline: false, colors: bc });
-    if (th === 'frozen') this.instanced(new THREE.IcosahedronGeometry(1, 1), toon(0xffffff), bm.map((m) => m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.55, 0)).multiply(new THREE.Matrix4().makeScale(0.55, 0.3, 0.55))), { outline: false, shadow: false });
+    if (th === 'frozen') this.instanced(new THREE.IcosahedronGeometry(1, 0), toon(0xffffff), bm.map((m) => m.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.55, 0)).multiply(new THREE.Matrix4().makeScale(0.55, 0.3, 0.55))), { outline: false, shadow: false });
     if (th === 'desert' || th === 'forest') {
       const fl = [], fc = [];
       for (const [, , x, z] of bushes) if (R() < 0.35) { fl.push(M(x + (R() - 0.5) * 0.5, 0.82, z + (R() - 0.5) * 0.5)); fc.push(new THREE.Color([0xff7fb0, 0xffd23f, 0xffffff][Math.floor(R() * 3)])); }
@@ -365,7 +365,7 @@ export class MapView {
     const th = this.map.theme;
     const s = () => scaleRange[0] + R() * (scaleRange[1] - scaleRange[0]);
     if (th === 'desert') {
-      const cactus = mergeGeometries([cylinder(0.22, 0.26, 1.6, [0, 0.8, 0]), ellipsoid(0.22, [0, 1.6, 0]), cylinder(0.12, 0.12, 0.5, [0.32, 1.0, 0], [0, 0, Math.PI / 2]), cylinder(0.11, 0.11, 0.45, [0.48, 1.25, 0]), ellipsoid(0.11, [0.48, 1.48, 0]), cylinder(0.1, 0.1, 0.4, [-0.28, 0.8, 0], [0, 0, Math.PI / 2]), cylinder(0.1, 0.1, 0.35, [-0.44, 1.0, 0]), ellipsoid(0.1, [-0.44, 1.18, 0])]);
+      const cactus = mergeGeometries([cylinder(0.22, 0.26, 1.6, [0, 0.8, 0], [0, 0, 0], [1, 1, 1], 8), ellipsoid(0.22, [0, 1.6, 0], [1, 1, 1], [0, 0, 0], 7), cylinder(0.12, 0.12, 0.5, [0.32, 1.0, 0], [0, 0, Math.PI / 2], [1, 1, 1], 8), cylinder(0.11, 0.11, 0.45, [0.48, 1.25, 0], [0, 0, 0], [1, 1, 1], 8), ellipsoid(0.11, [0.48, 1.48, 0], [1, 1, 1], [0, 0, 0], 7), cylinder(0.1, 0.1, 0.4, [-0.28, 0.8, 0], [0, 0, Math.PI / 2], [1, 1, 1], 8), cylinder(0.1, 0.1, 0.35, [-0.44, 1.0, 0], [0, 0, 0], [1, 1, 1], 8), ellipsoid(0.1, [-0.44, 1.18, 0], [1, 1, 1], [0, 0, 0], 7)]);
       this.instanced(cactus, toon(0x5fa84a), list.map(([, , x, z]) => { const k = s(); return M(x, 0, z, R() * 6, k, k, k); }));
     } else if (th === 'lab') {
       const mats = list.map(([, , x, z]) => M(x, 0, z, R() * 6));
@@ -381,7 +381,7 @@ export class MapView {
         leaves.push(m.clone().multiply(M(bx, by, bz, 0, br, br * 0.9, br)));
         lc.push(new THREE.Color(0x4fae3f).offsetHSL((R() - 0.5) * 0.03, 0, (R() - 0.5) * 0.08));
       }
-      this.instanced(new THREE.IcosahedronGeometry(1, 1), toon(0xffffff), leaves, { colors: lc });
+      this.instanced(new THREE.IcosahedronGeometry(1, 0), toon(0xffffff), leaves, { colors: lc });
       const sm = shrooms.map(([, , x, z]) => { const k = s() * 1.2; return M(x, 0, z, R() * 6, k, k, k); });
       this.instanced(cylinder(0.16, 0.22, 1.0, [0, 0.5, 0]), toon(0xf3e6c8), sm);
       this.instanced(ellipsoid(0.62, [0, 1.05, 0], [1, 0.55, 1]), toon(0xe0413b), sm);
@@ -398,7 +398,7 @@ export class MapView {
     for (let x = b.minX - 0.5; x <= b.maxX + 0.5; x += 1) { m.push(M(x, 0.4, b.minZ - 0.5)); m.push(M(x, 0.4, b.maxZ + 0.5)); }
     for (let z = b.minZ + 0.5; z <= b.maxZ - 0.5; z += 1) { m.push(M(b.minX - 0.5, 0.4, z)); m.push(M(b.maxX + 0.5, 0.4, z)); }
     const borderMat = applyWorldPattern(toon(new THREE.Color(T.wall).multiplyScalar(0.85)), { desert: 'blocks', forest: 'mossy', lab: 'panels', frozen: 'ice' }[th], { accent: th === 'forest' ? 0x4f9a35 : 0xffffff, glow: T.glow ?? 0x52f3ff });
-    this.instanced(roundedBox(1.0, 0.8, 1.0, 0.14), borderMat, m, { receive: true });
+    this.instanced(roundedBox(1.0, 0.8, 1.0, 0.14, [0, 0, 0], [0, 0, 0], 1), borderMat, m, { receive: true });
   }
 
   buildDecor(R) {
@@ -420,7 +420,7 @@ export class MapView {
     if (th === 'lab') {
       this.instanced(roundedBox(1.6, 1.4, 1.2, 0.15), toon(0x3a4152), big.map((m) => m.clone().multiply(M(0, 0.9, 0, 0, 0.6, 1.2, 0.6))));
       this.instanced(roundedBox(1.0, 0.5, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: 0x52f3ff }), big.map((m) => m.clone().multiply(M(0, 1.2, 0.37, 0, 0.6, 1.2, 0.6))), { outline: false, shadow: false });
-    } else this.instanced(new THREE.IcosahedronGeometry(1, 2), toon(col), big, { outline: false, receive: true });
+    } else this.instanced(new THREE.IcosahedronGeometry(1, 1), toon(col), big, { outline: false, receive: true });
   }
 
   destroyProp(id) {

@@ -104,10 +104,11 @@ export function buildSkinnedCharacter(boneSpecs, parts, materials, { outlineThic
 
 /** Free GPU resources of a character built with buildSkinnedCharacter. */
 export function disposeCharacter(built) {
-  for (const m of [...built.meshes, built.outlineMesh]) {
+  for (const m of [...built.meshes, built.outlineMesh].filter(Boolean)) {
     m.geometry.dispose();
     m.material.dispose();
   }
+  built.texture?.dispose();
   for (const d of built.decals ?? []) { d.geometry.dispose(); d.material.dispose(); } // textures are cached and shared
   built.skeleton.dispose();
   built.group.removeFromParent();

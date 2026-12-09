@@ -8,7 +8,7 @@ import { REX_BONES, buildRexModel } from './RexModel.js';
 import { getSkin } from './Skins.js';
 import { surfaceLookup } from './Surfaces.js';
 import { buildBlockHero } from './BlockModels.js';
-import './RosterModels.js'; // registers BRUTUS, BOOMIX, BLAZE, VEX and LUNA
+import { buildVoxelHero, VOXEL_HEROES, VOXEL_SCALE } from './VoxelHeroes.js';
 import { PLAYABLE } from './CharacterDefs.js';
 
 const PI = Math.PI;
@@ -336,14 +336,16 @@ const LEGENDARY_EXTRAS = {
   frost: (add) => { ACCESSORIES.crown(add); ACCESSORIES.cape(add); },
 };
 
-export const MODEL_SCALE = { blaze: 0.97, vex: 0.95, luna: 0.95, boomix: 1.0, rex: 1, nyx: 0.95, volt: 0.95, brutus: 1.32, pix: 0.95, ember: 0.88, bloom: 1, frost: 1, boss: 2.7, turret: 1 };
+export const MODEL_SCALE = { ...VOXEL_SCALE, rex: 1, nyx: 0.95, volt: 0.95, pix: 0.95, ember: 0.88, bloom: 1, frost: 1, boss: 2.7, turret: 1 };
 
 /** Builds the rigged model for a character id and skin id. Returns the same shape as buildRexModel. */
 export function buildCharacterModel(id, skinId = 'default') {
   const skin = getSkin(id, skinId);
   let built;
-  if (PLAYABLE.includes(id)) {
-    // heroes: polished block style (BlockModels.js); the boss keeps its sculpted model
+  if (VOXEL_HEROES[id]) {
+    // the cast: crisp voxel figures with hand-painted faces (VoxelHeroes.js)
+    built = buildVoxelHero(id, skin);
+  } else if (PLAYABLE.includes(id)) {
     built = buildBlockHero(id, skin);
   } else if (id === 'rex') {
     const extras = (add, mats, P) => {

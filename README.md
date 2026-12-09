@@ -118,7 +118,7 @@ Câmera no celular: cerca de 10% mais próxima que no PC (altura de visão 14 em
 
 ## Elenco (versão 3)
 
-Cinco heróis no estilo de blocos polido, montados a partir das fichas de personagem:
+Cinco heróis em voxel nítido (cubos com arestas retas e textura pintada à mão em cada face, sem serrilhado nem aspecto de massinha), montados a partir das fichas de personagem:
 
 | Herói | Estilo | Ataque | Especial | E | Suprema |
 |---|---|---|---|---|---|
@@ -130,7 +130,13 @@ Cinco heróis no estilo de blocos polido, montados a partir das fichas de person
 
 Os personagens antigos (REX, NYX, VOLT, PIX, EMBER, BLOOM, FROST) saíram do jogo; as definições continuam no código só para saves e testes antigos.
 Cada herói tem 10 fantasias originais (Lutador de Aura, Dinossauro, Robô, Ninja, Astronauta, Pirata, Cavaleiro, Zumbi, Super-herói, Mago), montadas sobre o mesmo corpo, cada uma com projétil, impacto, especial e derrota próprios.
-Código: src/characters/BlockModels.js, RosterModels.js, Costumes.js; efeitos: src/effects/SkinFx.js.
+Código: src/characters/VoxelBuilder.js (cubos + atlas pintado, textura reaproveitada por herói e skin), VoxelHeroes.js (pintura de cada herói), Costumes.js; efeitos: src/effects/SkinFx.js.
+
+### Otimização (dezembro)
+- Mapas com ~55% menos triângulos (paredes, caixas, arbustos, grama e cactos mais leves, mesmo visual de cima).
+- Textura de cada herói e skin pintada uma vez só e reaproveitada entre partidas.
+- Varredura em todos os modos (Sobrevivência, Dupla, Arena, Dominação, Cristais, Eliminação, Chefão, Treino) e todas as telas: 0 erros; 8 partidas seguidas sem crescimento de memória.
+- Corrigido: travamento quando VEX ficava invisível com o modelo voxel.
 
 ## Arena Infinita (modo roguelike)
 
