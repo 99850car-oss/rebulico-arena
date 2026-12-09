@@ -390,7 +390,8 @@ export class Screens {
     const app = this.app, p = this.profile;
     const result = (r, okText) => { if (r.ok) { app.audio.play('pickup'); if (okText) app.toast(okText); } else this.notify(r.reason); this.refresh(); };
     switch (a) {
-      case 'home': return this.show('home');
+      // from the results screen the match is still alive: end it properly so its map is not left behind the menu
+      case 'home': return app.match ? app.quitMatch() : this.show('home');
       case 'modes': return this.show('modes');
       case 'chars': return this.show('chars', { id: p.selected });
       case 'viewChar': return this.show('chars', { id: d.id });
