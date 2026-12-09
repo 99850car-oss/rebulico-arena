@@ -1,0 +1,11 @@
+{
+  "appId": "com.rebulico.arena",
+  "appName": "Rebuliço Arena",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0c2a38",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  },
+  "server": { "androidScheme": "https" }
+}

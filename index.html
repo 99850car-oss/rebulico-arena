@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rebuliço Arena</title>
+  <link rel="icon" href="data:,">
+  <meta name="claude:search" content="Jogo de combate em arena 3D cartoon para navegador, com câmera superior inclinada e oito personagens originais com modelos animados. Modos Sobrevivência Solo e em Duplas, Dominação 3x3, Caça aos Cristais, Arena de Eliminação e Batalha contra Chefão contra bots, com loja, skins, níveis e passe de recompensas. Estilo brinquedo colecionável com contornos e cores vibrantes, no gênero de jogos de tiro de arena top-down.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="game" aria-label="Arena 3D"></canvas>
+  <div id="ui">
+    <div class="corner"><span id="fps" class="fps">— FPS</span></div>
+    <div id="screens" class="screens" hidden></div>
+    <div id="modal" class="modal" hidden></div>
+  </div>
+  <div id="loading"><div class="load-card"><span class="logo big">Rebuliço</span><span class="load-txt">Carregando a arena…</span></div></div>
+  <div class="rotate"><div><i></i>Gire o celular para jogar na horizontal</div></div>
+  <div id="error" role="alert" hidden></div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
