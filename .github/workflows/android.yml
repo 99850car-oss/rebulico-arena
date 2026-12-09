@@ -60,8 +60,21 @@ jobs:
       # installs over the old one instead of failing with "conflicts with an existing package".
       - name: Use the project's fixed signing key
         run: |
-          mkdir -p ~/.android
-          cp signing/debug.keystore ~/.android/debug.keystore
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  debug {
+                      storeFile rootProject.file('../signing/debug.keystore')
+                      storePassword 'android'
+                      keyAlias 'androiddebugkey'
+                      keyPassword 'android'
+                  }
+              }
+              buildTypes { debug { signingConfig signingConfigs.debug } }
+          }
+          GRADLE
+          tail -14 android/app/build.gradle
 
       - name: Build APK
         working-directory: android
@@ -69,6 +82,11 @@ jobs:
           chmod +x gradlew
           # retry once if a package server throttles the download
           ./gradlew assembleDebug --no-daemon --stacktrace || { echo "Retrying in 30 s"; sleep 30; ./gradlew assembleDebug --no-daemon --stacktrace; }
+          # fail the build if the APK was not signed with the project's key
+          want=$(keytool -list -v -keystore ../signing/debug.keystore -storepass android | grep -m1 'SHA256:' | awk '{print $2}')
+          got=$(keytool -printcert -jarfile app/build/outputs/apk/debug/app-debug.apk | grep -m1 'SHA256:' | awk '{print $2}')
+          echo "key wanted $want"; echo "key in APK $got"
+          test "$want" = "$got"
 
       - name: Rename APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk "RebulicoArena-${{ github.run_number }}.apk"
