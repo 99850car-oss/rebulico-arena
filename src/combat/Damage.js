@@ -51,7 +51,7 @@ export function chargeSuper(sim, source, amount, kind, target) {
 }
 
 export function heal(sim, target, amount, source = null, show = false) {
-  if (!target.alive || amount <= 0) return 0;
+  if (!target.alive || amount <= 0 || target.noHeal) return 0; // noHeal: Arena Infinita enemies
   const before = target.hp;
   target.hp = Math.min(target.maxHp, target.hp + amount);
   const healed = target.hp - before;

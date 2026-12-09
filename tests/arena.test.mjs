@@ -81,3 +81,17 @@ test('rewards grow with the waves cleared', () => {
   assert.ok(b.coins > a.coins && b.xp > a.xp && b.trophies > a.trophies);
   assert.equal(b.gems, 6);
 });
+
+test('arena enemies never recover health (no regeneration, no healing abilities)', async () => {
+  const { heal } = await import('../src/combat/Damage.js');
+  const m = run({}, 0);
+  for (let i = 0; i < 60 * 4; i++) m.fixedStep();
+  const e = m.mode.enemies[0];
+  e.hp = e.maxHp * 0.5; e.lastCombatTime = -99;
+  const hp = e.hp;
+  for (let i = 0; i < 60 * 3; i++) { m.fixedStep(); e.lastCombatTime = -99; }
+  assert.ok(e.hp <= hp, 'no regeneration');
+  assert.equal(heal(m.sim, e, 1000), 0, 'heals are blocked');
+  m.player.hp = m.player.maxHp * 0.5;
+  assert.ok(heal(m.sim, m.player, 1000) > 0, 'the hero can still heal');
+});

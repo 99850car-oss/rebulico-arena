@@ -2,6 +2,7 @@
 // Everything repeated is an InstancedMesh (+ instanced outline hull). Bushes are real 3D clusters with a
 // shader that makes them see-through around the local player so you can see yourself inside.
 import * as THREE from 'three';
+import { applyWorldPattern } from './WorldPatterns.js';
 import { toon, toonGradient, outlineMaterial, roundedBox, ellipsoid, cylinder, cone, lathe, torus, mergeGeometries, place } from '../effects/ToonKit.js';
 
 const THEME = {
@@ -54,6 +55,79 @@ export class MapView {
     this.buildTiles(R);
     this.buildBorder(R);
     this.buildDecor(R);
+    this.buildScatter(R);
+    this.buildAmbient(scene);
+  }
+
+  /** Small 3D details on open floor (purely visual, no collision): pebbles, grass tufts, ice shards. */
+  buildScatter(R) {
+    const th = this.map.theme, open = this.tiles('.');
+    const pick = (p) => open.filter(() => R() < p);
+    const jitter = ([, , x, z]) => [x + (R() - 0.5) * 0.8, z + (R() - 0.5) * 0.8];
+    if (th === 'desert' || th === 'frozen') {
+      const pts = pick(th === 'desert' ? 0.35 : 0.2);
+      const m = pts.map((t) => { const [x, z] = jitter(t); const k = 0.06 + R() * 0.09; return M(x, k * 0.4, z, R() * 6, k, k * 0.7, k); });
+      const col = th === 'desert' ? 0xc8946a : 0xbfe4ff;
+      this.instanced(new THREE.DodecahedronGeometry(1, 0), toon(col), m, { outline: false, shadow: false });
+    }
+    if (th === 'forest' || th === 'desert') {
+      const pts = pick(th === 'forest' ? 0.6 : 0.12);
+      const blade = mergeGeometries([cone(0.05, 0.32, [0, 0.16, 0], [0, 0, 0.25]), cone(0.045, 0.26, [0.06, 0.13, 0.02], [0.1, 0, -0.35]), cone(0.045, 0.28, [-0.05, 0.14, -0.03], [-0.2, 0, 0.1])]);
+      const m = [], c = [];
+      for (const t of pts) for (let n = 0; n < (th === 'forest' ? 2 : 1); n++) {
+        const [x, z] = jitter(t); const k = 0.8 + R() * 0.7; m.push(M(x, 0, z, R() * 6, k, k, k));
+        c.push(new THREE.Color(th === 'forest' ? 0x4faa3a : 0xa39a45).offsetHSL((R() - 0.5) * 0.04, 0, (R() - 0.5) * 0.12));
+      }
+      this.instanced(blade, toon(0xffffff), m, { outline: false, shadow: false, colors: c });
+    }
+    if (th === 'lab') {
+      const pts = pick(0.05);
+      const m = pts.map((t) => { const [x, z] = jitter(t); return M(x, 0.02, z, R() * 6, 0.5 + R() * 0.4, 1, 0.12); });
+      this.instanced(new THREE.BoxGeometry(1, 0.03, 1), new THREE.MeshBasicMaterial({ color: 0x52f3ff, transparent: true, opacity: 0.55 }), m, { outline: false, shadow: false });
+    }
+  }
+
+  /** Floating particles around the camera: dust, leaves/fireflies, sparks, snow. */
+  buildAmbient(scene) {
+    const th = this.map.theme, N = 140;
+    const cfg = {
+      desert: { color: 0xffe6b0, size: 5, fall: -0.05, drift: 0.6, alpha: 0.55 },
+      forest: { color: 0xd8ff7a, size: 6, fall: 0.05, drift: 0.35, alpha: 0.8 },
+      lab: { color: 0x7ff6ff, size: 4, fall: 0.15, drift: 0.2, alpha: 0.85 },
+      frozen: { color: 0xffffff, size: 6, fall: -0.7, drift: 0.35, alpha: 0.95 },
+    }[th];
+    const pos = new Float32Array(N * 3);
+    this.ambientSeeds = new Float32Array(N);
+    for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 34; pos[i * 3 + 1] = Math.random() * 5; pos[i * 3 + 2] = (Math.random() - 0.5) * 26; this.ambientSeeds[i] = Math.random() * 100; }
+    const geo = this.track(new THREE.BufferGeometry());
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+    const g = cv.getContext('2d'); const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    const tex = this.track(new THREE.CanvasTexture(cv));
+    const mat = this.track(new THREE.PointsMaterial({ color: cfg.color, size: cfg.size * Math.min(2, window.devicePixelRatio || 1), sizeAttenuation: false, map: tex, transparent: true, opacity: cfg.alpha, depthWrite: false, blending: th === 'lab' || th === 'forest' ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    this.ambient = new THREE.Points(geo, mat);
+    this.ambient.frustumCulled = false;
+    this.ambientCfg = cfg;
+    this.group.add(this.ambient);
+  }
+
+  updateAmbient(dt, center) {
+    if (!this.ambient || !center) return;
+    const a = this.ambient.geometry.attributes.position, p = a.array, c = this.ambientCfg, t = this.time;
+    for (let i = 0; i < p.length / 3; i++) {
+      const s = this.ambientSeeds[i];
+      p[i * 3] += Math.sin(t * 0.7 + s) * c.drift * dt + c.drift * 0.3 * dt;
+      p[i * 3 + 1] += c.fall * dt + Math.sin(t * 1.3 + s * 2) * 0.1 * dt;
+      p[i * 3 + 2] += Math.cos(t * 0.5 + s) * c.drift * dt;
+      // keep the cloud around the player (wrap), and inside a 0–5 m height band
+      const dx = p[i * 3] - center.x, dz = p[i * 3 + 2] - center.z;
+      if (dx > 17) p[i * 3] -= 34; else if (dx < -17) p[i * 3] += 34;
+      if (dz > 13) p[i * 3 + 2] -= 26; else if (dz < -13) p[i * 3 + 2] += 26;
+      if (p[i * 3 + 1] < 0) p[i * 3 + 1] += 5; else if (p[i * 3 + 1] > 5) p[i * 3 + 1] -= 5;
+    }
+    a.needsUpdate = true;
   }
 
   track(x) { this.disposables.push(x); return x; }
@@ -102,29 +176,91 @@ export class MapView {
   }
 
   buildGround(R) {
-    const T = this.theme, map = this.map, px = 32;
+    const T = this.theme, map = this.map, th = map.theme;
+    const px = 48; // texels per tile: sharp detail up close
     const cv = document.createElement('canvas');
     cv.width = map.w * px; cv.height = map.h * px;
     const g = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    const blot = (x, y, r, color) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, color); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    const ell = (x, y, rx, ry, rot, color) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill(); };
+
+    // 1) base colour with large soft variation (no hard checkerboard)
+    g.fillStyle = T.ground[0]; g.fillRect(0, 0, W, H);
+    for (let k = 0; k < map.w * map.h * 0.35; k++) blot(R() * W, R() * H, px * (1 + R() * 2.5), R() < 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.07)');
+    // faint tile grid so distances stay readable
+    g.globalAlpha = th === 'lab' ? 1 : 0.5;
+    for (let j = 0; j < map.h; j++) for (let i = 0; i < map.w; i++) if ((i + j) % 2) { g.fillStyle = th === 'lab' ? T.ground[1] : 'rgba(0,0,0,0.035)'; g.fillRect(i * px, j * px, px, px); }
+    g.globalAlpha = 1;
+
+    // 2) theme detail
+    if (th === 'desert') {
+      for (let k = 0; k < map.h * 3; k++) { // wind ripples
+        const y = R() * H, x = R() * W, len = px * (2 + R() * 4);
+        g.strokeStyle = 'rgba(170,110,50,0.16)'; g.lineWidth = 2; g.beginPath();
+        for (let t = 0; t <= 1; t += 0.1) g.lineTo(x + t * len, y + Math.sin(t * 6 + k) * 3);
+        g.stroke();
+      }
+      for (let k = 0; k < map.w * map.h * 2.5; k++) ell(R() * W, R() * H, 1 + R() * 3, 1 + R() * 2, R() * 3, R() < 0.6 ? 'rgba(150,95,45,0.22)' : 'rgba(255,240,210,0.45)');
+      for (let k = 0; k < map.w * map.h * 0.06; k++) { // small cracked patches
+        const x = R() * W, y = R() * H; g.strokeStyle = 'rgba(140,90,40,0.25)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y);
+        for (let t = 0; t < 4; t++) g.lineTo(x + (R() - 0.5) * px, y + (R() - 0.5) * px); g.stroke();
+      }
+    } else if (th === 'forest') {
+      for (let k = 0; k < map.w * map.h * 40; k++) { // grass blades
+        const x = R() * W, y = R() * H, h = 3 + R() * 6;
+        g.strokeStyle = R() < 0.5 ? 'rgba(40,110,30,0.35)' : 'rgba(170,230,110,0.35)'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (R() - 0.5) * 3, y - h * 0.6, x + (R() - 0.5) * 4, y - h); g.stroke();
+      }
+      for (let k = 0; k < map.w * map.h * 0.5; k++) { // clover and tiny flowers
+        const x = R() * W, y = R() * H;
+        if (R() < 0.7) for (let a = 0; a < 3; a++) ell(x + Math.cos(a * 2.1) * 3, y + Math.sin(a * 2.1) * 3, 2.6, 2.2, a, 'rgba(60,140,45,0.55)');
+        else { const c = ['#ffffff', '#ffd23f', '#ff9ac8'][Math.floor(R() * 3)]; for (let a = 0; a < 5; a++) ell(x + Math.cos(a * 1.26) * 2.2, y + Math.sin(a * 1.26) * 2.2, 1.6, 1.6, 0, c); ell(x, y, 1.3, 1.3, 0, '#ffb13b'); }
+      }
+      for (let k = 0; k < map.w * map.h * 0.04; k++) blot(R() * W, R() * H, px * (0.6 + R()), 'rgba(140,100,50,0.35)'); // dirt patches
+    } else if (th === 'lab') {
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2;
+      for (let j = 0; j <= map.h; j++) { g.beginPath(); g.moveTo(0, j * px); g.lineTo(W, j * px); g.stroke(); }
+      for (let i = 0; i <= map.w; i++) { g.beginPath(); g.moveTo(i * px, 0); g.lineTo(i * px, H); g.stroke(); }
+      g.strokeStyle = 'rgba(255,255,255,0.07)'; g.lineWidth = 1;
+      for (let j = 0; j <= map.h; j++) { g.beginPath(); g.moveTo(0, j * px + 2); g.lineTo(W, j * px + 2); g.stroke(); }
+      for (let j = 0; j < map.h; j++) for (let i = 0; i < map.w; i++) { // bolts and vents
+        for (const [a, b] of [[5, 5], [px - 5, 5], [5, px - 5], [px - 5, px - 5]]) ell(i * px + a, j * px + b, 1.6, 1.6, 0, 'rgba(200,220,255,0.25)');
+        if (R() < 0.06) { g.fillStyle = 'rgba(0,0,0,0.3)'; for (let v = 0; v < 4; v++) g.fillRect(i * px + 12, j * px + 12 + v * 7, px - 24, 3); }
+      }
+      g.strokeStyle = 'rgba(82,243,255,0.45)'; g.lineWidth = 3; g.shadowColor = '#52f3ff'; g.shadowBlur = 8;
+      for (let i = 0; i <= map.w; i += 4) { g.beginPath(); g.moveTo(i * px, 0); g.lineTo(i * px, H); g.stroke(); }
+      for (let j = 0; j <= map.h; j += 4) { g.beginPath(); g.moveTo(0, j * px); g.lineTo(W, j * px); g.stroke(); }
+      g.shadowBlur = 0;
+    } else { // frozen
+      for (let k = 0; k < map.w * map.h * 0.25; k++) blot(R() * W, R() * H, px * (0.8 + R() * 1.6), 'rgba(140,190,240,0.16)');
+      for (let k = 0; k < map.w * map.h * 0.05; k++) { // ice patches with cracks
+        const x = R() * W, y = R() * H, r = px * (0.6 + R() * 0.9);
+        ell(x, y, r, r * 0.7, R() * 3, 'rgba(170,215,255,0.45)');
+        g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 1.2;
+        for (let c = 0; c < 3; c++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.5) * r * 1.6, y + (R() - 0.5) * r); g.stroke(); }
+      }
+      for (let k = 0; k < map.w * map.h * 3; k++) ell(R() * W, R() * H, 0.8 + R() * 1.4, 0.8 + R(), 0, R() < 0.7 ? 'rgba(255,255,255,0.9)' : 'rgba(120,170,220,0.3)');
+    }
+
+    // 3) baked contact shadows (ambient occlusion) around everything that stands on the floor
     for (let j = 0; j < map.h; j++) for (let i = 0; i < map.w; i++) {
-      g.fillStyle = T.ground[(i + j) % 2];
-      g.fillRect(i * px, j * px, px, px);
       const t = map.tiles[j][i];
-      if (t === 'g') { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(i * px, j * px, px, px); }
+      const cx = (i + 0.5) * px, cy = (j + 0.5) * px;
+      if (t === '#' || t === 'X' || t === 'T' || t === 'R') blot(cx + px * 0.18, cy + px * 0.12, px * (t === '#' ? 1.15 : 0.9), `rgba(0,0,0,${t === '#' ? 0.32 : 0.24})`);
+      if (t === 'g') blot(cx, cy, px * 0.85, 'rgba(0,40,0,0.22)');
+      if (t === 'w') { g.fillStyle = 'rgba(40,80,120,0.4)'; g.fillRect(i * px, j * px, px, px); }
     }
-    for (let k = 0; k < map.w * map.h * 1.5; k++) {
-      g.fillStyle = T.speck;
-      const s = 1.5 + R() * 3;
-      g.beginPath(); g.ellipse(R() * cv.width, R() * cv.height, s, s * 0.6, R() * 3, 0, Math.PI * 2); g.fill();
-    }
-    if (T.line) {
-      g.strokeStyle = T.line; g.lineWidth = 2;
-      for (let i = 0; i <= map.w; i += 2) { g.beginPath(); g.moveTo(i * px, 0); g.lineTo(i * px, cv.height); g.stroke(); }
-      for (let j = 0; j <= map.h; j += 2) { g.beginPath(); g.moveTo(0, j * px); g.lineTo(cv.width, j * px); g.stroke(); }
-    }
+    // darker band along the outer wall
+    const edge = px * 1.4;
+    for (const [x0, y0, x1, y1] of [[0, 0, 0, edge], [0, H, 0, H - edge]]) { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(0,0,0,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, Math.min(y0, y1), W, edge); }
+    for (const [x0, x1] of [[0, edge], [W, W - edge]]) { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, 'rgba(0,0,0,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(Math.min(x0, x1), 0, edge, H); }
+
     const tex = this.track(new THREE.CanvasTexture(cv));
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
     const geo = new THREE.PlaneGeometry(map.w, map.h);
     const field = new THREE.Mesh(geo, this.track(new THREE.MeshToonMaterial({ map: tex, gradientMap: toonGradient() })));
     this.track(geo);
@@ -151,6 +287,7 @@ export class MapView {
       caps.push(M(x, 1.36, z, 0, 1.04, 1, 1.04));
     }
     const wallMat = th === 'frozen' ? toon(0xffffff, { transparent: true, opacity: 0.92 }) : toon(0xffffff);
+    applyWorldPattern(wallMat, { desert: 'blocks', forest: 'mossy', lab: 'panels', frozen: 'ice' }[th], { accent: th === 'forest' ? 0x4f9a35 : 0xffffff, glow: T.glow ?? 0x52f3ff });
     this.instanced(roundedBox(1, 1, 1, 0.14), wallMat, wm, { receive: true, colors: wc });
     this.instanced(roundedBox(1, 0.12, 1, 0.05), toon(T.wallTop), caps, { outline: false });
     if (th === 'lab') this.instanced(roundedBox(1.04, 0.07, 1.04, 0.02, [0, 0.4, 0]), new THREE.MeshBasicMaterial({ color: T.glow }), wm.map((m) => m.clone()), { outline: false, shadow: false });
@@ -161,10 +298,10 @@ export class MapView {
     const ids = xs.map(([i, j]) => `x_${i}_${j}`);
     if (th === 'forest') {
       const barrel = lathe([[0.001, -0.5], [0.36, -0.5], [0.42, -0.25], [0.44, 0], [0.42, 0.25], [0.36, 0.5], [0.001, 0.5]], [0, 0, 0], [0, 0, 0], [1, 1, 1], 20);
-      this.register(this.instanced(barrel, toon(T.crate), xm, { receive: true }), ids, xm);
+      this.register(this.instanced(barrel, applyWorldPattern(toon(T.crate), 'wood'), xm, { receive: true }), ids, xm);
       this.register(this.instanced(mergeGeometries([torus(0.42, 0.035, [0, -0.25, 0], [Math.PI / 2, 0, 0]), torus(0.42, 0.035, [0, 0.25, 0], [Math.PI / 2, 0, 0])]), toon(0x5d6577), xm, { outline: false }), ids, xm);
     } else {
-      this.register(this.instanced(roundedBox(0.94, 0.94, 0.94, 0.1), toon(T.crate), xm, { receive: true }), ids, xm);
+      this.register(this.instanced(roundedBox(0.94, 0.94, 0.94, 0.1), th === 'lab' ? applyWorldPattern(toon(T.crate), 'panels', { glow: T.glow }) : applyWorldPattern(toon(T.crate), 'wood'), xm, { receive: true }), ids, xm);
       const frame = mergeGeometries([
         roundedBox(0.98, 0.14, 0.16, 0.05, [0, 0.42, 0.42], [0, 0, 0], 1), roundedBox(0.98, 0.14, 0.16, 0.05, [0, -0.42, 0.42], [0, 0, 0], 1),
         roundedBox(0.98, 0.14, 0.16, 0.05, [0, 0.42, -0.42], [0, 0, 0], 1), roundedBox(0.98, 0.14, 0.16, 0.05, [0, -0.42, -0.42], [0, 0, 0], 1),
@@ -256,11 +393,12 @@ export class MapView {
   }
 
   buildBorder(R) {
-    const T = this.theme, b = this.map.bounds;
+    const T = this.theme, b = this.map.bounds, th = this.map.theme;
     const m = [];
     for (let x = b.minX - 0.5; x <= b.maxX + 0.5; x += 1) { m.push(M(x, 0.4, b.minZ - 0.5)); m.push(M(x, 0.4, b.maxZ + 0.5)); }
     for (let z = b.minZ + 0.5; z <= b.maxZ - 0.5; z += 1) { m.push(M(b.minX - 0.5, 0.4, z)); m.push(M(b.maxX + 0.5, 0.4, z)); }
-    this.instanced(roundedBox(1.0, 0.8, 1.0, 0.14), toon(new THREE.Color(T.wall).multiplyScalar(0.85)), m, { receive: true });
+    const borderMat = applyWorldPattern(toon(new THREE.Color(T.wall).multiplyScalar(0.85)), { desert: 'blocks', forest: 'mossy', lab: 'panels', frozen: 'ice' }[th], { accent: th === 'forest' ? 0x4f9a35 : 0xffffff, glow: T.glow ?? 0x52f3ff });
+    this.instanced(roundedBox(1.0, 0.8, 1.0, 0.14), borderMat, m, { receive: true });
   }
 
   buildDecor(R) {
@@ -299,6 +437,7 @@ export class MapView {
   update(dt, player, effects) {
     this.time += dt;
     if (player) this.bushUniforms.uPlayer.value.set(player.x, 0, player.z);
+    this.updateAmbient(dt, player);
     if (this.waterTiles?.length && Math.random() < dt * 6) {
       const [, , x, z] = this.waterTiles[Math.floor(Math.random() * this.waterTiles.length)];
       effects.ring(x + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.6, 0.05, 0.35, 0.8, 0xffffff, 0.01);

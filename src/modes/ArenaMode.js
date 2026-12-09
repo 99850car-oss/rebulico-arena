@@ -89,12 +89,16 @@ export function makeArenaMode(BaseMode, MODE_INFO) {
         f.damageMul *= ramp * (1 + over * 0.06) * (elite ? 1.25 : 1);
         f.elite = elite;
         f.invulnTimer = 1;
+        f.def = { ...f.def, regen: { delay: Infinity, perSecond: 0 } }; // enemies never regenerate in the arena
+        f.noHeal = true;                                                 // …nor heal with abilities
         this.enemies.push(f);
       }
       if (w % 5 === 0) {
         const hpMul = 0.09 + 0.035 * (w / 5) + over * 0.01;
         this.boss = m.addBossFighter({ x: 0, z: -7 }, hpMul);
         this.boss.canRespawn = false;
+        this.boss.def = { ...this.boss.def, regen: { delay: Infinity, perSecond: 0 } };
+        this.boss.noHeal = true;
         this.boss.damageMul = 0.55 + 0.08 * (w / 5);
         this.enemies.push(this.boss);
       }

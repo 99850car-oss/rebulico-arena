@@ -123,7 +123,16 @@ Modo solo de sobrevivência em ondas, num mapa próprio (arena quadrada com pila
 - A partir da onda 3 pode aparecer um ELITE (mais vida e dano). A cada 5 ondas vem o chefão TROMBAZORD.
 - Entre as ondas o jogo pausa e você escolhe 1 de 3 melhorias, que se acumulam até o fim da corrida: Couraça, Fúria, Tênis Turbo, Gatilho Leve, Bolsos Fundos, Carga Rápida, Fôlego, Vampiro, Barreira, Mira Longa, Espinhos e Lanche. Depois de escolher, você recupera 40% da vida.
 - Uma vida só. A pontuação é o número de ondas vencidas; o recorde fica salvo. Recompensas crescem com as ondas, e cada chefão derrotado dá 3 gemas.
+- Inimigos da Arena não regeneram vida nem se curam com habilidades.
 - Código: src/modes/ArenaMode.js. Testes: tests/arena.test.mjs.
+
+## Gráficos (versão 2)
+
+- Chão pintado em alta resolução por tema (areia com ondulações e pedrinhas, grama com folhas e flores, placas de metal com rebites e linhas de neon, neve com placas de gelo rachado) e sombras de contato suaves em volta de paredes, caixas e moitas.
+- Paredes, bordas e caixas com textura procedural no shader (blocos de arenito, pedra com musgo, painéis de metal, gelo rachado, tábuas de madeira): src/maps/WorldPatterns.js.
+- Detalhes em 3D no chão (pedrinhas, tufos de grama, cacos de gelo, placas de luz) e partículas no ar (poeira, vaga-lumes, faíscas, neve).
+- Celular começa na qualidade Média com sombras; saves antigos sobem uma vez para esse padrão. Se o jogo ficar abaixo de 32 fps por 6 s, a qualidade desce sozinha um degrau (sombras → qualidade → resolução) e avisa.
+- Placar compacto em uma linha no celular.
 
 ## Registro de testes (somente o que foi executado)
 

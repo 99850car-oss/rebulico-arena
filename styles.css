@@ -418,3 +418,12 @@ body.touch-on #game { cursor: default; }
 .compact .perk-card b { font-size: 16px; }
 .compact .perk-card small { font-size: 12px; }
 .screens.screen-perks { z-index: 5; }
+/* phones: slim one-line status at the top, alert right under it, toasts lower so nothing overlaps */
+body.touch-on .mode-status { display: flex; align-items: center; gap: 8px; padding: 3px 10px 3px; border-width: 2px; border-radius: 11px; background: rgba(12, 42, 56, .72); }
+body.touch-on .ms-title { display: none; }
+body.touch-on .ms-row { font-size: 16px; gap: 8px; }
+body.touch-on .ms-lines { font-size: 11px; opacity: .9; }
+body.touch-on .ms-alert { top: calc(max(6px, env(safe-area-inset-top)) + 34px * var(--ts, 1)); font-size: 13px; padding: 5px 10px 3px; border-width: 2px; }
+body.touch-on .toast { top: 30%; font-size: 16px; padding: 6px 12px 4px; }
+/* soft cinematic vignette over the 3D view (below the interface) */
+.vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 58%, rgba(10,20,30,.28) 100%); }

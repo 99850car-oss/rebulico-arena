@@ -212,6 +212,29 @@ export class App {
     return r;
   }
 
+  /**
+   * Automatic graphics: measures the frame rate during matches; if it stays under 32 fps for two
+   * 3-second windows in a row it steps down one notch (shadows → quality → resolution) and tells
+   * the player. Phones therefore start pretty and only lose detail when they really need to.
+   */
+  watchPerformance(dt) {
+    const w = (this.perf ??= { t: 0, frames: 0, slow: 0 });
+    w.t += dt; w.frames++;
+    if (w.t < 3) return;
+    const fps = w.frames / w.t;
+    w.t = 0; w.frames = 0;
+    w.slow = fps < 32 ? w.slow + 1 : 0;
+    if (w.slow < 2) return;
+    w.slow = 0;
+    const s = this.save.settings;
+    if (s.shadows) this.applySetting('shadows', false);
+    else if (s.quality === 'high') this.applySetting('quality', 'medium');
+    else if (s.quality === 'medium') this.applySetting('quality', 'low');
+    else if (s.resolution > 0.75) this.applySetting('resolution', 0.75);
+    else return;
+    this.toast?.('Gráficos ajustados para o jogo ficar fluido');
+  }
+
   // ------------------------------------------------------------------ loop
   frame(now) {
     requestAnimationFrame(this.frame);
@@ -221,6 +244,7 @@ export class App {
     dt = Math.min(dt, 0.1);
     const r = this.stage.renderer;
     if (this.match) {
+      if (!this.paused) this.watchPerformance(dt);
       if (this.paused) for (const e of this.input.consume()) { if (e.type === 'escape') this.setPaused(false); }
       this.match.frame(dt, this.paused);
       this.rig.applyShake(this.paused ? 0 : dt);

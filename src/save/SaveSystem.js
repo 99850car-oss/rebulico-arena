@@ -6,15 +6,17 @@ import { PLAYABLE, MAX_LEVEL } from '../characters/CharacterDefs.js';
 import { SKINS } from '../characters/Skins.js';
 
 export const SAVE_VERSION = 2;
+/** Graphics-defaults revision: older saves made on phones (Low, no shadows) are moved up once. */
+export const GFX_DEFAULTS = 2;
 const KEY = 'rebulico.save';
 
 const isTouchDevice = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 export function defaultSave() {
-  const phone = isTouchDevice(); // phones start on the light preset (smooth first), adjustable in Settings
+  const phone = isTouchDevice(); // phones start on Medium with shadows; App lowers it by itself if the phone can't keep up
   return {
     version: SAVE_VERSION,
-    settings: { quality: phone ? 'low' : 'medium', shadows: !phone, resolution: 1, sfxVolume: 0.8, musicVolume: 0.5, showFps: !phone },
+    settings: { quality: 'medium', shadows: true, resolution: 1, sfxVolume: 0.8, musicVolume: 0.5, showFps: !phone, gfx: GFX_DEFAULTS },
     stats: { trainingShots: 0, trainingKOs: 0 },
     profile: defaultProfile(),
   };
@@ -23,7 +25,7 @@ export function defaultSave() {
 const num = (min, max, int = false) => (v) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max && (!int || Number.isInteger(v));
 const SETTINGS = {
   quality: (v) => ['low', 'medium', 'high'].includes(v), shadows: (v) => typeof v === 'boolean',
-  resolution: num(0.5, 1), sfxVolume: num(0, 1), musicVolume: num(0, 1), showFps: (v) => typeof v === 'boolean',
+  resolution: num(0.5, 1), sfxVolume: num(0, 1), musicVolume: num(0, 1), showFps: (v) => typeof v === 'boolean', gfx: num(0, 100, true),
 };
 const PROFILE = {
   name: (v) => typeof v === 'string' && v.length > 0 && v.length <= 16,
@@ -43,6 +45,13 @@ export function validateSave(raw) {
     const v = raw.settings?.[f];
     if (v === undefined) continue;
     if (ok(v)) out.settings[f] = v; else problems.push(`invalid settings.${f}`);
+  }
+  if ((raw.settings?.gfx ?? 0) < GFX_DEFAULTS) { // one-time upgrade to the richer graphics defaults
+    if (out.settings.quality === 'low') out.settings.quality = 'medium';
+    out.settings.shadows = true;
+    out.settings.resolution = Math.max(out.settings.resolution, 0.85);
+    out.settings.gfx = GFX_DEFAULTS;
+    problems.push('graphics defaults upgraded');
   }
   for (const f of ['trainingShots', 'trainingKOs']) if (num(0, 1e9, true)(raw.stats?.[f])) out.stats[f] = raw.stats[f];
   const p = raw.profile;
