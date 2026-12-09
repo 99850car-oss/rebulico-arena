@@ -150,3 +150,7 @@ Modo solo de sobrevivência em ondas, num mapa próprio (arena quadrada com pila
 oficial de projeto do Capacitor, mas o Gradle só roda no GitHub) e desempenho em placas de vídeo e celulares reais. O WebGL daqui é por software (cerca de 10 FPS), então não serve de referência.
 Também não verifiquei o arquivo aberto direto do disco (`file://`) nem em navegadores além do Chrome. Os valores de equilíbrio
 são iniciais e foram ajustados apenas pelo que as partidas automáticas mostraram.
+
+## Assinatura do APK
+
+Todas as versões são assinadas com a mesma chave de depuração (signing/debug.keystore, senha padrão "android"), e o número da versão sobe a cada compilação. Assim cada APK novo instala por cima do anterior e o progresso é mantido. Para publicar na Play Store, use uma chave de lançamento própria, guardada fora do repositório.
