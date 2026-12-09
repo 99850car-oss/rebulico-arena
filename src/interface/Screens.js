@@ -250,12 +250,15 @@ export class Screens {
     const dayIdx = Math.floor(Date.now() / 86400000);
     const offers = [];
     for (let k = 0; k < PLAYABLE.length * 2 && offers.length < 3; k++) {
-      const id = PLAYABLE[(dayIdx + k * 3) % PLAYABLE.length], skin = SKINS[id][1 + (k % 2)];
+      const id = PLAYABLE[(dayIdx + k * 3) % PLAYABLE.length], list = SKINS[id];
+      const skin = list[1 + ((dayIdx * 7 + k * 5) % (list.length - 1))];   // rotates through themed, legendary and costumes
       if (!p.ownsSkin(id, skin.id) && !offers.some((o) => o.id === id)) offers.push({ id, skin });
     }
     const chars = PLAYABLE.filter((id) => !p.char(id).unlocked).map((id) => `<div class="offer"><b>${getDef(id).name}</b><small>${getDef(id).role} · ${getDef(id).rarity}</small><button class="btn small buy" data-act="unlock" data-id="${id}">${price(getDef(id).unlock)}</button></div>`).join('') || '<p class="hint keep">Todos os personagens já estão desbloqueados.</p>';
     const skinOffer = ({ id, skin }) => `<div class="offer s-${skin.id}"><b>${skin.name}</b><small>${skin.rarity}</small><button class="btn small ghost" data-act="previewSkin" data-id="${id}" data-skin="${skin.id}">Ver</button><button class="btn small buy" data-act="buySkin" data-id="${id}" data-skin="${skin.id}">${price(skin.price)}</button></div>`;
-    const allSkins = PLAYABLE.flatMap((id) => SKINS[id].filter((s) => s.price && !p.ownsSkin(id, s.id)).map((skin) => ({ id, skin })));
+    const shopHero = this.data?.hero ?? p.selected;   // the skins list shows one hero at a time
+    const allSkins = SKINS[shopHero].filter((s) => s.price && !p.ownsSkin(shopHero, s.id)).map((skin) => ({ id: shopHero, skin }));
+    const heroChips = `<div class="chips hero-chips">${PLAYABLE.map((id) => `<button class="chip-btn ${id === shopHero ? 'on' : ''}" data-act="shopHero" data-id="${id}">${getDef(id).name}</button>`).join('')}</div>`;
     if (this.compact) {
       // list on the left, the picked item shown in 3D on the right with its buy button
       const tab = this.data?.tab ?? 'offers';
@@ -275,13 +278,13 @@ export class Screens {
       this.shopPick = pick;
       const stage = pick ? `<div class="shop-stage"><b>${pick.name}</b><small>${pick.sub}</small>
           <button class="btn buy" data-act="${pick.kind === 'hero' ? 'unlock' : 'buySkin'}" data-id="${pick.id}" data-skin="${pick.skin}">Comprar · ${price(pick.cost)}</button></div>` : '';
-      return `${this.header(true, 'Loja')}<section class="panel shop-list"><div class="tabs">${tabs}</div><div class="srows">${main}</div></section>${stage}`;
+      return `${this.header(true, 'Loja')}<section class="panel shop-list"><div class="tabs">${tabs}</div>${tab === 'skins' ? heroChips : ''}<div class="srows">${main}</div></section>${stage}`;
     }
     return `${this.header(true)}<section class="panel wide shop">
       <h2>Loja</h2><p class="hint">Tudo é comprado com moedas e gemas ganhas jogando. Não há pagamentos reais.</p>
       <h3>Ofertas do dia</h3><div class="offers">${offers.map(skinOffer).join('')}</div>
       <h3>Personagens</h3><div class="offers">${chars}</div>
-      <h3>Todas as skins</h3><div class="offers">${allSkins.map(skinOffer).join('') || '<p class="hint">Você tem todas as skins!</p>'}</div>
+      <h3>Skins e fantasias</h3>${heroChips}<div class="offers">${allSkins.map(skinOffer).join('') || '<p class="hint">Você tem todas as skins deste herói!</p>'}</div>
       <h3>Câmbio</h3><div class="offers">${[[10, 120], [30, 400], [80, 1200]].map(([g, c]) => `<div class="offer"><b>${c} moedas</b><button class="btn small buy" data-act="exchange" data-gems="${g}">${g} gemas</button></div>`).join('')}</div>
     </section>`;
   }
@@ -443,8 +446,9 @@ export class Screens {
       case 'claimPass': if (p.claimPass(+d.tier)) app.audio.play('pickup'); return this.refresh();
       case 'claimChallenge': if (p.claimChallenge(d.id)) app.audio.play('pickup'); return this.refresh();
       case 'charTab': return this.show('chars', { id: d.id, tab: d.tab });
-      case 'shopTab': return this.show('shop', { tab: d.tab });
-      case 'shopPick': return this.show('shop', { tab: d.tab, pickId: d.id, pickSkin: d.skin });
+      case 'shopTab': return this.show('shop', { tab: d.tab, hero: this.data?.hero });
+      case 'shopPick': return this.show('shop', { ...this.data, tab: d.tab, pickId: d.id, pickSkin: d.skin });
+      case 'shopHero': return this.show('shop', { ...this.data, hero: d.id, pickId: null, pickSkin: null });
       case 'advSettings': return this.show('settings', { ...this.data, advanced: !this.data.advanced });
       case 'gfx': {
         const g = GFX_PRESETS.find((x) => x.id === d.preset);

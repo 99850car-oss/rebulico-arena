@@ -108,6 +108,7 @@ export function disposeCharacter(built) {
     m.geometry.dispose();
     m.material.dispose();
   }
+  for (const d of built.decals ?? []) { d.geometry.dispose(); d.material.dispose(); } // textures are cached and shared
   built.skeleton.dispose();
   built.group.removeFromParent();
 }

@@ -10,6 +10,7 @@ import { NavGrid } from '../ai/NavGrid.js';
 import { BotBrain } from '../ai/BotBrain.js';
 import { BossBrain } from '../ai/BossBrain.js';
 import { createMode, MODE_INFO } from '../modes/Modes.js';
+import { SKINS } from '../characters/Skins.js';
 
 export class MatchLogic {
   /**
@@ -58,7 +59,10 @@ export class MatchLogic {
   }
 
   addBot(charId, team, spawn, name, level = 1) {
-    const f = new Fighter(makeDef(charId, level), { team, x: spawn.x, z: spawn.z, isBot: true, name, skin: this.rand() < 0.3 ? 'themed' : 'default' });
+    // bots dress up too: half default, the rest a themed skin or a random costume
+    const r = this.rand(), costumes = (SKINS[charId] ?? []).filter((s) => s.costume);
+    const skin = r < 0.5 || !costumes.length ? 'default' : r < 0.65 ? 'themed' : costumes[Math.floor(this.rand() * costumes.length)].id;
+    const f = new Fighter(makeDef(charId, level), { team, x: spawn.x, z: spawn.z, isBot: true, name, skin });
     f.ultUnlocked = level >= ULT_UNLOCK_LEVEL;
     f.yaw = Math.atan2(-spawn.x, -spawn.z);
     this.sim.addFighter(f);

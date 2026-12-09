@@ -6,7 +6,7 @@ import { buildCharacterModel, MODEL_SCALE } from './Models.js';
 import { disposeCharacter } from './SkinnedBuilder.js';
 import { buildStyleClips } from '../animation/StyleClips.js';
 import { AnimationController } from '../animation/AnimationController.js';
-import { skinFx } from './Skins.js';
+import { skinFx, skinFxTheme } from './Skins.js';
 
 const _v = new THREE.Vector3();
 const ADDITIVE = ['attack', 'reload', 'hit', 'shieldCast'];
@@ -21,6 +21,7 @@ export class FighterView {
     this.scale = MODEL_SCALE[id] ?? 1;
     this.legendary = !!this.model.skin.legendary;
     this.fx = skinFx(id, fighter.skin);
+    this.fxTheme = skinFxTheme(id, fighter.skin);
     this.group = new THREE.Group();
     this.group.name = `view_${fighter.id}`;
     this.group.add(this.model.group);
@@ -70,9 +71,15 @@ export class FighterView {
   onAttackStart() { this.anim.playLayer('attack'); }
 
   onShot(e) {
-    if (e.melee) { this.effects.slash(this.fighter.pos.x, this.fighter.pos.z, Math.atan2(e.dirX, e.dirZ), e.index, this.fx ?? 0xff4fd8, this.fighter.def.attack.range); this.audio?.play('slash'); return; }
+    if (e.melee) {
+      this.effects.slash(this.fighter.pos.x, this.fighter.pos.z, Math.atan2(e.dirX, e.dirZ), e.index, this.fx ?? 0xff4fd8, this.fighter.def.attack.range);
+      if (this.fxTheme) { const r = this.fighter.def.attack.range * 0.7; this.effects.skinFx.impact(this.fxTheme, this.fighter.pos.x + e.dirX * r, this.fighter.pos.z + e.dirZ * r, 0.5); }
+      this.audio?.play('slash'); return;
+    }
     this.group.updateMatrixWorld(true);
-    this.effects.muzzleFlash(this.model.muzzle.getWorldPosition(new THREE.Vector3()), e.dirX, e.dirZ, 1, this.fx);
+    const mp = this.model.muzzle.getWorldPosition(new THREE.Vector3());
+    this.effects.muzzleFlash(mp, e.dirX, e.dirZ, 1, this.fx);
+    if (this.fxTheme) this.effects.skinFx.muzzle(this.fxTheme, mp, e.dirX, e.dirZ);
     this.audio?.play(SHOT_SOUND[this.fighter.def.attack.style] ?? 'shot');
   }
 
@@ -89,11 +96,15 @@ export class FighterView {
     this.deathTime = 0;
   }
 
+  /** Themed knock-outs (robot explodes, ninja turns to smoke…): the body disappears at once. */
+  vanish() { this.vanished = true; this.group.visible = false; }
+
   onRespawn() {
     this.anim.stopOverride('death', 0.01);
     this.anim.playOverride('spawn', { fade: 0.01 });
     this.group.visible = true;
     this.deathTime = undefined;
+    this.vanished = false;
     this.effects.spawnRing(new THREE.Vector3(this.fighter.pos.x, 0.05, this.fighter.pos.z));
   }
 
@@ -108,6 +119,7 @@ export class FighterView {
     const m = this.model.muzzle.getWorldPosition(new THREE.Vector3());
     if (e.ability.kind === 'projectile') this.effects.muzzleFlash(m, e.dirX, e.dirZ, 2, this.fx);
     else this.effects.castBurst(m.x, m.y, m.z, this.fx ?? ABILITY_COLOR[e.ability.kind] ?? 0xffe14a);
+    if (this.fxTheme) this.effects.skinFx.special(this.fxTheme, this.fighter.pos.x, 1, this.fighter.pos.z);
     this.audio?.play(e.tag === 'ultimate' ? 'ultimate' : 'missile');
   }
 
@@ -166,7 +178,7 @@ export class FighterView {
     const x = f.prev.x + (f.pos.x - f.prev.x) * alpha;
     const z = f.prev.z + (f.pos.z - f.prev.z) * alpha;
     this.group.position.set(x, f.height ?? 0, z);
-    this.group.visible = !this.hidden && (f.alive || this.deathTime !== undefined) && !(this.deathTime > 2.1);
+    this.group.visible = !this.hidden && !this.vanished && (f.alive || this.deathTime !== undefined) && !(this.deathTime > 2.1);
 
     let d = f.yaw - this.visualYaw;
     d = Math.atan2(Math.sin(d), Math.cos(d));

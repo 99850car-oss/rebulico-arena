@@ -2,6 +2,7 @@
 // rings, slashes and lightning arcs are recycled meshes; one reusable point light. Nothing is allocated per shot.
 import * as THREE from 'three';
 import { toon, outlineMaterial, lathe, ellipsoid, mergeGeometries, cylinder, cone } from './ToonKit.js';
+import { SkinFx } from './SkinFx.js';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -22,6 +23,12 @@ const STYLES = {
   seed: { geo: 'seed', color: 0x8ad04a, emissive: 0x2a4a10, scale: 1.3, trail: [0xd8ffb0, 0x6ab04a], lob: 2.2 },
   arrow: { geo: 'arrow', color: 0xbfefff, emissive: 0x2a5a7a, scale: 1, trail: [0xffffff, 0x8fe3ff] },
   root: { geo: 'orb', basic: 0x6ab04a, scale: 1.4, trail: [0xb8e08a, 0x4f7a2a] },
+  dynamite: { geo: 'dynamite', color: 0xd9333f, emissive: 0x3a0808, scale: 1.2, trail: [0xffe36b, 0xff7a1c], lob: 2.0, spin: true },
+  bomb: { geo: 'bomb', color: 0x2a2630, emissive: 0x000000, scale: 1.5, trail: [0xffe36b, 0xff5a1a], lob: 2.4, spin: true, smoke: true },
+  energy: { geo: 'beam', basic: 0x4fc8ff, scale: 1.1, trail: [0xffffff, 0x3a8cff] },
+  shuriken: { geo: 'shuriken', color: 0xb36bff, emissive: 0x3a1a6a, scale: 1, trail: [0xe0b8ff, 0x7a3aff], spin: true },
+  moonShot: { geo: 'beam', basic: 0xffd23f, scale: 1.2, trail: [0xffffff, 0xb36bff] },
+  crescent: { geo: 'crescent', basic: 0xc77dff, scale: 1, trail: [0xffffff, 0x9a4fff] },
 };
 
 export class Effects {
@@ -88,6 +95,7 @@ export class Effects {
     this.buildProjectileGeos();
     this.shells = new Map();
     this.pools = new Map(); // style|fx → groups
+    this.skinFx = new SkinFx(this); // themed shots / impacts / knock-outs for costumes and legendaries
   }
 
   buildProjectileGeos() {
@@ -97,6 +105,10 @@ export class Effects {
     G.wave = (() => { const g = new THREE.TorusGeometry(0.6, 0.12, 6, 20, Math.PI * 0.9); g.rotateX(Math.PI / 2); g.rotateY(Math.PI * 0.05 - Math.PI / 2 + Math.PI); return g; })();
     G.beam = cylinder(0.06, 0.06, 0.7, [0, 0, 0], [Math.PI / 2, 0, 0]);
     G.seed = ellipsoid(0.14, [0, 0, 0], [1, 0.8, 1.3]);
+    G.dynamite = mergeGeometries([cylinder(0.07, 0.07, 0.36, [-0.07, 0, 0], [Math.PI / 2, 0, 0]), cylinder(0.07, 0.07, 0.36, [0.07, 0, 0], [Math.PI / 2, 0, 0]), cylinder(0.07, 0.07, 0.36, [0, 0.11, 0], [Math.PI / 2, 0, 0]), cylinder(0.012, 0.012, 0.12, [0, 0.12, 0.22], [Math.PI / 2, 0, 0])]);
+    G.bomb = mergeGeometries([new THREE.IcosahedronGeometry(0.2, 2), cylinder(0.06, 0.06, 0.08, [0, 0.21, 0]), cylinder(0.012, 0.012, 0.12, [0, 0.3, 0])]);
+    G.shuriken = (() => { const sh = new THREE.Shape(); for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.07 : 0.24; if (i === 0) sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); else sh.lineTo(Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }); g.center(); g.rotateX(Math.PI / 2); return g; })();
+    G.crescent = (() => { const g = new THREE.TorusGeometry(0.55, 0.09, 6, 22, Math.PI * 1.1); g.rotateX(Math.PI / 2); g.rotateY(Math.PI / 2 - Math.PI * 0.55); return g; })();
     G.arrow = mergeGeometries([cylinder(0.025, 0.025, 0.7, [0, 0, -0.1], [Math.PI / 2, 0, 0]), cone(0.07, 0.18, [0, 0, 0.32], [Math.PI / 2, 0, 0])]);
     this.geos = G;
     this.outlineMat = outlineMaterial(0.03);
@@ -310,16 +322,28 @@ export class Effects {
     return g;
   }
 
+  acquireThemed(theme) {
+    const key = `theme|${theme}`;
+    let pool = this.pools.get(key);
+    if (!pool) { pool = []; this.pools.set(key, pool); }
+    let g = pool.pop();
+    if (!g) { g = this.skinFx.makeProjectile(theme); g.userData.key = key; }
+    g.visible = true;
+    return g;
+  }
+
   /** Keeps a mesh per live projectile; @param fxOf (p) => colour override or null */
-  syncShells(pool, dt, alpha, offsets, fxOf) {
+  syncShells(pool, dt, alpha, offsets, fxOf, themeOf = () => null) {
     const seen = new Set();
     for (const p of pool) {
       if (!p.active) continue;
       seen.add(p.uid);
       let g = this.shells.get(p.uid);
       const st = STYLES[p.style] ?? STYLES.shell;
+      const theme = themeOf(p);
+      const themed = theme && SkinFx.has(theme);
       if (!g) {
-        g = this.acquireShell(p.style, fxOf(p));
+        g = themed ? this.acquireThemed(theme) : this.acquireShell(p.style, fxOf(p));
         g.userData.offset = (offsets.get(p.uid) || new THREE.Vector3()).clone();
         offsets.delete(p.uid);
         g.userData.age = 0;
@@ -332,7 +356,9 @@ export class Effects {
       if (st.lob) { const t = (p.traveled + p.speed * dt * alpha) / p.range; y = 0.6 + Math.sin(Math.min(1, t) * Math.PI) * st.lob * Math.min(1, p.range / 6); }
       g.position.set(x + g.userData.offset.x * k, y + g.userData.offset.y * k, z + g.userData.offset.z * k);
       g.rotation.set(0, Math.atan2(p.dx, p.dz), 0);
+      if (themed) { this.skinFx.animateProjectile(g, p, dt, g.userData.age); continue; }
       if (st.geo === 'shell' || st.geo === 'seed') g.children[0].rotation.z += dt * 18;
+      if (st.spin) { g.children[0].rotation.y += dt * (st.geo === 'shuriken' ? 26 : 10); if (g.children[1]) g.children[1].rotation.copy(g.children[0].rotation); }
       const fx = fxOf(p);
       const [ta, tb] = st.trail;
       if (st.smoke) {
@@ -397,6 +423,7 @@ export class Effects {
       if (b.t > 0.16) { b.active = false; b.line.visible = false; continue; }
       b.line.material.opacity = 1 - b.t / 0.16;
     }
+    this.skinFx.update(dt);
     if (this.lightLife > 0) { this.lightLife -= dt; this.light.intensity = Math.max(0, this.lightPeak * (this.lightLife / this.lightMax)); }
     else this.light.intensity = 0;
   }
@@ -414,10 +441,12 @@ export class Effects {
     for (const [, g] of this.shells) { g.visible = false; this.pools.get(g.userData.key).push(g); }
     this.shells.clear();
     this.light.intensity = 0; this.lightLife = 0;
+    this.skinFx?.clear();
   }
 
   dispose() {
     this.clear();
+    this.skinFx.dispose();
     for (const d of this.disposables) d.dispose();
     this.root.removeFromParent();
   }

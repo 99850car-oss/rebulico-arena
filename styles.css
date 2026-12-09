@@ -427,3 +427,7 @@ body.touch-on .ms-alert { top: calc(max(6px, env(safe-area-inset-top)) + 34px * 
 body.touch-on .toast { top: 30%; font-size: 16px; padding: 6px 12px 4px; }
 /* soft cinematic vignette over the 3D view (below the interface) */
 .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 58%, rgba(10,20,30,.28) 100%); }
+.hero-chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 0 8px; padding-bottom: 2px; }
+.hero-chips .chip-btn { white-space: nowrap; font-size: 12px; padding: 6px 9px 4px; }
+body.touch-on .mode-status[hidden] { display: none; }
+.hero-chips .chip-btn { flex-shrink: 0; }

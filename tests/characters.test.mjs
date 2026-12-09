@@ -16,8 +16,8 @@ function arena(id, opts = {}) {
 }
 const target = (sim, x, z, team = 'b', id = 'dummy') => { const f = sim.addFighter(new Fighter(getDef(id), { team, x, z })); f.maxHp = f.hp = 1e6; f.def = { ...f.def, regen: { delay: 999, perSecond: 0 } }; return f; };
 
-test('all 8 playable characters have complete definitions', () => {
-  assert.equal(PLAYABLE.length, 8);
+test('the 5 playable characters have complete definitions', () => {
+  assert.deepEqual(PLAYABLE, ['brutus', 'blaze', 'vex', 'luna', 'boomix']);
   for (const id of PLAYABLE) {
     const d = getDef(id);
     for (const k of ['attack', 'special', 'secondary', 'ultimate', 'style', 'maxHp', 'speed', 'role', 'rarity']) assert.ok(d[k] !== undefined, `${id}.${k}`);
@@ -205,4 +205,23 @@ test('power crystals increase health and damage', () => {
   const t = target(sim, 5, 5);
   applyDamage(sim, t, 1000, me);
   assert.equal(t.maxHp - t.hp, 1100);
+});
+
+test('every hero builds with every skin and costume (block style, within the triangle budget)', async () => {
+  const { buildCharacterModel } = await import('../src/characters/Models.js');
+  const { SKINS, skinFxTheme } = await import('../src/characters/Skins.js');
+  const { PLAYABLE } = await import('../src/characters/CharacterDefs.js');
+  let n = 0, maxTris = 0;
+  for (const id of PLAYABLE) for (const s of SKINS[id]) {
+    const m = buildCharacterModel(id, s.id);
+    assert.ok(m.group && m.muzzle && m.bones.handR, `${id}/${s.id} built`);
+    let tris = 0;
+    m.group.traverse((o) => { if (o.isMesh && o.geometry) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+    maxTris = Math.max(maxTris, tris);
+    if (s.costume) assert.ok(skinFxTheme(id, s.id), `${id}/${s.id} has an effects theme`);
+    n++;
+  }
+  console.log(`  ${n} hero/skin models, max ${Math.round(maxTris)} triangles (incl. outline)`);
+  assert.equal(n, PLAYABLE.reduce((a, id) => a + SKINS[id].length, 0));
+  assert.ok(maxTris < 40000, 'phone-friendly models');
 });

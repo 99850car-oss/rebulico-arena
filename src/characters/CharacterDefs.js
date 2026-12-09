@@ -65,17 +65,17 @@ export const CHARACTER_DEFS = {
   },
 
   brutus: {
-    ...base, id: 'brutus', name: 'BRUTUS', title: 'Colosso', role: 'Tanque', rarity: 'Super Rara', style: 'brawler',
-    maxHp: 9200, speed: 3.75, radius: 0.62, preferredRange: 2.2, unlock: { coins: 1300 },
-    blurb: 'Criatura de pedra com cristais azuis e braços gigantes.',
+    ...base, id: 'brutus', name: 'BRUTUS', title: 'Lutador Mascarado', role: 'Tanque', rarity: 'Comum', style: 'brawler',
+    maxHp: 9200, speed: 3.75, radius: 0.62, preferredRange: 2.2, unlock: { coins: 0 },
+    blurb: 'Lutador de luta livre com máscara azul, capa vermelha e punhos enormes.',
     ammo: { max: 3, reloadTime: 1.5 },
     attack: {
-      kind: 'projectile', name: 'Soco Sísmico', projectiles: 1, damage: 1150, speed: 10, range: 3.5, radius: 0.75,
+      kind: 'projectile', name: 'Soco Potente', projectiles: 1, damage: 1150, speed: 10, range: 3.5, radius: 0.75,
       windup: 0.14, burstInterval: 0.1, recovery: 0.3, pierce: true, style: 'wave',
     },
-    special: { kind: 'leap', name: 'Salto Terremoto', windup: 0.2, recovery: 0.35, moveFactor: 0, aimRange: 6.5, airTime: 0.6, radius: 2.6, damage: 1400, stun: 1.0, knockback: 6, destroyRadius: 1.6 },
-    secondary: { kind: 'harden', name: 'Pele de Pedra', duration: 3.0, reduction: 0.6, cooldown: 11 },
-    ultimate: { kind: 'leap', name: 'Cataclismo', cooldown: 24, windup: 0.25, recovery: 0.4, moveFactor: 0, aimRange: 7.5, airTime: 0.75, radius: 3.6, damage: 2100, stun: 1.6, knockback: 8, destroyRadius: 2.4 },
+    special: { kind: 'leap', name: 'Salto Sísmico', windup: 0.2, recovery: 0.35, moveFactor: 0, aimRange: 6.5, airTime: 0.6, radius: 2.6, damage: 1400, stun: 1.0, knockback: 6, destroyRadius: 1.6 },
+    secondary: { kind: 'harden', name: 'Pele de Aço', duration: 3.0, reduction: 0.6, cooldown: 11 },
+    ultimate: { kind: 'leap', name: 'Pegada', cooldown: 24, windup: 0.25, recovery: 0.4, moveFactor: 0, aimRange: 7.5, airTime: 0.75, radius: 3.6, damage: 2100, stun: 1.6, knockback: 8, destroyRadius: 2.4 },
   },
 
   pix: {
@@ -135,6 +135,65 @@ export const CHARACTER_DEFS = {
   },
 
   // ---------------- non-playable ----------------
+  boomix: {
+    ...base, id: 'boomix', name: 'BOOMIX', title: 'Inventor Explosivo', role: 'Dano em área', rarity: 'Rara', style: 'caster',
+    maxHp: 4400, speed: 4.0, preferredRange: 6.5, unlock: { coins: 900 },
+    blurb: 'Inventor de barba branca e óculos de solda que arremessa dinamite.',
+    ammo: { max: 3, reloadTime: 1.6 },
+    attack: {
+      kind: 'projectile', name: 'Arremesso', projectiles: 2, spread: 0.12, damage: 560, speed: 9, range: 7.8, radius: 0.25,
+      windup: 0.12, burstInterval: 0.08, recovery: 0.3, splashRadius: 1.3, splashFactor: 1, lob: true, destroyRadius: 0.8, style: 'dynamite',
+    },
+    special: {
+      kind: 'projectile', name: 'Explosão em Área', windup: 0.3, recovery: 0.4, moveFactor: 0.5, count: 1, speed: 9, range: 8.5,
+      radius: 0.4, damage: 1700, splashRadius: 2.6, splashFactor: 1, lob: true, knockback: 6, destroyRadius: 2.2, style: 'bomb', aimRange: 8.5, shake: 0.6,
+    },
+    secondary: { kind: 'dash', name: 'Impulso Explosivo', direction: 'aim', distance: 4.6, time: 0.3, cooldown: 9, trail: { type: 'fire', radius: 0.8, duration: 1.5, tick: 0.5, damage: 120 } },
+    ultimate: { kind: 'meteor', name: 'Chuva de Dinamite', cooldown: 24, windup: 0.4, recovery: 0.4, moveFactor: 0.5, aimRange: 8, count: 4, scatter: 2.4, delay: 0.8, radius: 1.9, damage: 1250 },
+  },
+
+  blaze: {
+    ...base, id: 'blaze', name: 'BLAZE', title: 'Pistoleiro de Energia', role: 'Atirador', rarity: 'Rara', style: 'rifle',
+    maxHp: 4300, speed: 4.3, radius: 0.46, preferredRange: 7, unlock: { coins: 900 },
+    blurb: 'Pistoleiro de cabelo vermelho e óculos de piloto, com duas pistolas de energia.',
+    ammo: { max: 3, reloadTime: 1.4 },
+    attack: {
+      kind: 'projectile', name: 'Ataque Básico', projectiles: 4, spread: 0.03, damage: 340, speed: 20, range: 9, radius: 0.16,
+      windup: 0.06, burstInterval: 0.07, recovery: 0.25, style: 'energy',
+    },
+    special: { kind: 'meteor', name: 'Especial', windup: 0.25, recovery: 0.3, moveFactor: 0.5, aimRange: 8, count: 1, delay: 0.5, radius: 2.6, damage: 1650 },
+    secondary: { kind: 'dash', name: 'Dash', direction: 'aim', distance: 4.4, time: 0.24, cooldown: 7 },
+    ultimate: { kind: 'projectile', name: 'Rajada Dupla', cooldown: 20, windup: 0.2, recovery: 0.3, moveFactor: 0.5, count: 10, interval: 0.05, spread: 0.1, speed: 24, range: 10, radius: 0.2, damage: 650, pierce: true, style: 'energy', aimRange: 10 },
+  },
+
+  vex: {
+    ...base, id: 'vex', name: 'VEX', title: 'Ninja das Sombras', role: 'Assassino', rarity: 'Épica', style: 'caster',
+    maxHp: 3800, speed: 4.6, radius: 0.44, preferredRange: 5, unlock: { coins: 1300 },
+    blurb: 'Ninja de capuz verde-água e cabelo branco que some na fumaça.',
+    ammo: { max: 3, reloadTime: 1.3 },
+    attack: {
+      kind: 'projectile', name: 'Ataque Básico', projectiles: 3, spread: 0.16, damage: 520, speed: 16, range: 7, radius: 0.2,
+      windup: 0.07, burstInterval: 0.01, recovery: 0.25, style: 'shuriken',
+    },
+    special: { kind: 'zone', name: 'Bomba de Fumaça', windup: 0.2, recovery: 0.25, moveFactor: 0.6, aimRange: 6, zone: { type: 'smoke', radius: 2.8, duration: 4, tick: 0.5, damage: 200, slow: 0.4 } },
+    secondary: { kind: 'invisibility', name: 'Invisibilidade', duration: 3.0, cooldown: 10 },
+    ultimate: { kind: 'dashChain', name: 'Dash Ágil', cooldown: 22, windup: 0.15, recovery: 0.3, moveFactor: 0, targets: 5, searchRange: 7, damage: 1200, dashTime: 0.11, aimRange: 7 },
+  },
+
+  luna: {
+    ...base, id: 'luna', name: 'LUNA', title: 'Atiradora da Lua', role: 'Atiradora', rarity: 'Épica', style: 'rifle',
+    maxHp: 3500, speed: 4.2, radius: 0.44, preferredRange: 9, unlock: { coins: 1800 },
+    blurb: 'Atiradora de cabelo dourado, laço roxo com lua e rifle de precisão.',
+    ammo: { max: 3, reloadTime: 1.7 },
+    attack: {
+      kind: 'projectile', name: 'Tiro Lunar', projectiles: 1, damage: 1350, speed: 26, range: 11.5, radius: 0.15,
+      windup: 0.12, burstInterval: 0.1, recovery: 0.35, style: 'moonShot',
+    },
+    special: { kind: 'projectile', name: 'Corte Crescente', windup: 0.15, recovery: 0.3, moveFactor: 0.6, count: 1, speed: 15, range: 10, radius: 0.7, damage: 1500, pierce: true, style: 'crescent', aimRange: 10 },
+    secondary: { kind: 'dash', name: 'Salto para Trás', direction: 'back', distance: 4.2, time: 0.28, cooldown: 7 },
+    ultimate: { kind: 'projectile', name: 'Mira da Lua', cooldown: 20, windup: 0.3, recovery: 0.3, moveFactor: 0.4, count: 3, interval: 0.25, spread: 0, speed: 30, range: 13, radius: 0.25, damage: 1400, pierce: true, style: 'moonShot', aimRange: 13 },
+  },
+
   dummy: {
     ...base, id: 'dummy', name: 'Boneco', maxHp: 3200, speed: 2.2, radius: 0.5, accel: 12, decel: 12, turnRate: 6,
     ammo: { max: 0, reloadTime: 1 }, attack: null, superCharge: null,
@@ -178,7 +237,8 @@ for (const d of Object.values(CHARACTER_DEFS)) {
   }
 }
 
-export const PLAYABLE = ['rex', 'nyx', 'volt', 'brutus', 'pix', 'ember', 'bloom', 'frost'];
+/** The cast. Older characters (rex, nyx, volt, pix, ember, bloom, frost) stay defined for old saves/tests but are not playable. */
+export const PLAYABLE = ['brutus', 'blaze', 'vex', 'luna', 'boomix'];
 
 export function getDef(id) {
   const d = CHARACTER_DEFS[id];

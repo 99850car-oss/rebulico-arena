@@ -1,9 +1,14 @@
+import { COSTUMES, COSTUME_ORDER } from './Costumes.js';
 // Characters/Skins — three skins per character: default, themed (new colours + an accessory) and
 // legendary (new model parts, weapon variant, effect colours, and its own victory/showcase animation).
 
 const T = 'Temática', L = 'Lendária', D = 'Padrão';
 
 export const SKINS = {
+  blaze: [{ id: 'default', name: 'BLAZE', rarity: D }],
+  vex: [{ id: 'default', name: 'VEX', rarity: D }],
+  luna: [{ id: 'default', name: 'LUNA', rarity: D }],
+  boomix: [{ id: 'default', name: 'BOOMIX', rarity: D }],
   rex: [
     { id: 'default', name: 'REX', rarity: D },
     { id: 'themed', name: 'REX Surfista', rarity: T, price: { coins: 600 }, accessory: 'sunglasses', palette: { armor: 0x1fb5a8, armorDark: 0x138a80, suit: 0xffe08a, hair: 0xffd23f, glow: 0xff6b9a }, extraMats: { shades: 0x1d1424 }, surface: { suit: { p: 'dots', s: 9, k: 1, c2: 0xff6b9a }, armor: { gloss: 1 }, hair: { p: 'gradient', s: 2.5, k: 0.8, c2: 0xfff6c8 } } },
@@ -21,8 +26,6 @@ export const SKINS = {
   ],
   brutus: [
     { id: 'default', name: 'BRUTUS', rarity: D },
-    { id: 'themed', name: 'BRUTUS Musgo', rarity: T, price: { coins: 600 }, palette: { skin: 0x7f8a6a, top: 0x6f9a4a, rock: 0x6c7a55, crystal: 0x9bff6b, sleeve: 0x7f8a6a }, surface: { skin: { p: 'blotch', s: 5, k: 0.9, c2: 0x4f8a2a }, rock: { p: 'blotch', s: 5, k: 1, c2: 0x9bdf5a }, top: { p: 'blotch', s: 6, k: 0.8, c2: 0x3f6a2a } } },
-    { id: 'legendary', name: 'BRUTUS Magma', rarity: L, price: { gems: 180 }, legendary: true, fx: 0xff6a1c, palette: { skin: 0x3a2f2c, top: 0x2f2624, top2: 0x241d1b, bottom: 0x241d1b, sleeve: 0x3a2f2c, rock: 0x2a2220, glove: 0x2a2220, glowEye: 0xffb13b }, surface: { skin: { p: 'lava', s: 4, k: 1, c2: 0xff6a1c, glow: true }, rock: { p: 'lava', s: 4, k: 1, c2: 0xffb13b, glow: true }, top: { p: 'lava', s: 4, k: 1, c2: 0xff6a1c, glow: true }, bottom: { p: 'lava', s: 4, k: 0.8, c2: 0xff4a1c, glow: true }, glove: { p: 'lava', s: 4, k: 1, c2: 0xff6a1c, glow: true } } },
   ],
   pix: [
     { id: 'default', name: 'PIX', rarity: D },
@@ -46,6 +49,15 @@ export const SKINS = {
   ],
 };
 
+// Costumes: every hero can wear every costume (built on the same body, so it always fits).
+for (const [charId, list] of Object.entries(SKINS)) {
+  const hero = list[0].name;
+  for (const key of COSTUME_ORDER) {
+    const c = COSTUMES[key];
+    list.push({ id: `c_${key}`, name: `${hero} ${c.name}`, rarity: c.rarity, price: c.price, costume: key, fx: c.fx, fxTheme: c.fxTheme });
+  }
+}
+
 export function getSkin(charId, skinId = 'default') {
   const list = SKINS[charId];
   if (!list) return { id: 'default', name: charId.toUpperCase(), rarity: D };
@@ -54,3 +66,9 @@ export function getSkin(charId, skinId = 'default') {
 
 /** Effect colour for a fighter's projectiles/explosions (legendary skins recolour them). */
 export function skinFx(charId, skinId) { return getSkin(charId, skinId).fx ?? null; }
+
+/** Effects theme of a skin (costumes and legendaries have their own shots, impacts and knock-outs). */
+export function skinFxTheme(charId, skinId) {
+  const s = getSkin(charId, skinId);
+  return s.fxTheme ?? (s.legendary ? 'legend' : null);
+}

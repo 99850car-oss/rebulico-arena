@@ -32,9 +32,9 @@ export function playerLevelFromXp(xp) {
 
 export function defaultProfile() {
   const chars = {};
-  for (const id of PLAYABLE) chars[id] = { unlocked: id === 'rex' || id === 'bloom', level: 1, trophies: 0, skins: ['default'], skin: 'default', best: 0 };
+  for (const id of PLAYABLE) chars[id] = { unlocked: id === 'brutus' || id === 'blaze', level: 1, trophies: 0, skins: ['default'], skin: 'default', best: 0 };
   return {
-    name: 'Jogador', xp: 0, coins: 300, gems: 20, selected: 'rex',
+    name: 'Jogador', xp: 0, coins: 300, gems: 20, selected: 'brutus',
     chars,
     pass: { xp: 0, claimed: [] },
     challenges: { day: '', list: [] },

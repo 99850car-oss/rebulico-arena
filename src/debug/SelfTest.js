@@ -31,7 +31,7 @@ export async function runSelfTest(app) {
 
   // 2. a headless Showdown with 10 bots runs 40 simulated seconds
   try {
-    const m = new MatchLogic({ mode: 'showdown', theme: 'forest', character: 'rex', playerIsBot: true, level: 4, seed: 77 });
+    const m = new MatchLogic({ mode: 'showdown', theme: 'forest', character: 'brutus', playerIsBot: true, level: 4, seed: 77 });
     let shots = 0; m.events.on('shot', () => shots++);
     const start = m.sim.fighters.filter((f) => !f.def.structure).map((f) => ({ f, x: f.pos.x, z: f.pos.z }));
     for (let i = 0; i < 60 * 40 && !m.result; i++) m.fixedStep();

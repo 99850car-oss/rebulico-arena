@@ -116,6 +116,22 @@ Ritmo: velocidade de andar ~32% menor que a original (≈2,8 quadrados/s), tiros
 
 Câmera no celular: cerca de 10% mais próxima que no PC (altura de visão 14 em vez de 15,5). No PC o layout completo continua igual.
 
+## Elenco (versão 3)
+
+Cinco heróis no estilo de blocos polido, montados a partir das fichas de personagem:
+
+| Herói | Estilo | Ataque | Especial | E | Suprema |
+|---|---|---|---|---|---|
+| BRUTUS | lutador mascarado, tanque | Soco Potente | Salto Sísmico | Pele de Aço | Pegada |
+| BLAZE | pistoleiro de energia | Ataque Básico (duas pistolas) | Especial (explosão de energia) | Dash | Rajada Dupla |
+| VEX | ninja de capuz | Ataque Básico (shurikens) | Bomba de Fumaça | Invisibilidade | Dash Ágil |
+| LUNA | atiradora da lua | Tiro Lunar | Corte Crescente | Salto para Trás | Mira da Lua |
+| BOOMIX | inventor explosivo | Arremesso (dinamite) | Explosão em Área | Impulso Explosivo | Chuva de Dinamite |
+
+Os personagens antigos (REX, NYX, VOLT, PIX, EMBER, BLOOM, FROST) saíram do jogo; as definições continuam no código só para saves e testes antigos.
+Cada herói tem 10 fantasias originais (Lutador de Aura, Dinossauro, Robô, Ninja, Astronauta, Pirata, Cavaleiro, Zumbi, Super-herói, Mago), montadas sobre o mesmo corpo, cada uma com projétil, impacto, especial e derrota próprios.
+Código: src/characters/BlockModels.js, RosterModels.js, Costumes.js; efeitos: src/effects/SkinFx.js.
+
 ## Arena Infinita (modo roguelike)
 
 Modo solo de sobrevivência em ondas, num mapa próprio (arena quadrada com pilares, caixas e moitas):

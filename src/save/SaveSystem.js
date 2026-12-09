@@ -72,7 +72,8 @@ export function validateSave(raw) {
       if (Array.isArray(c.skins)) d.skins = [...new Set(['default', ...c.skins.filter((s) => valid.has(s))])];
       if (d.skins.includes(c.skin)) d.skin = c.skin;
     }
-    if (!out.profile.chars[out.profile.selected].unlocked) out.profile.selected = 'rex';
+    out.profile.chars[PLAYABLE[0]].unlocked = true; // the starter hero is always available
+    if (!out.profile.chars[out.profile.selected].unlocked) out.profile.selected = PLAYABLE[0];
     if (p.pass && num(0, 1e9, true)(p.pass.xp)) {
       out.profile.pass.xp = p.pass.xp;
       out.profile.pass.claimed = Array.isArray(p.pass.claimed) ? [...new Set(p.pass.claimed.filter((t) => Number.isInteger(t) && t >= 1 && t <= 30))] : [];

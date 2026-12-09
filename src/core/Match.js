@@ -11,7 +11,7 @@ import { TrainingGroundView } from '../maps/TrainingGround.js';
 import { Effects } from '../effects/Effects.js';
 import { WorldFx } from '../effects/WorldFx.js';
 import { AimIndicator } from '../interface/AimIndicator.js';
-import { skinFx } from '../characters/Skins.js';
+import { skinFx, skinFxTheme } from '../characters/Skins.js';
 import { MODE_INFO } from '../modes/Modes.js';
 
 const SHELL_HEIGHT = 0.78;
@@ -73,6 +73,7 @@ export class Match {
   }
 
   fxOf(f) { return f ? skinFx(f.def.id, f.skin) : null; }
+  themeOf(f) { return f ? skinFxTheme(f.def.id, f.skin) : null; }
 
   bindEvents(ev) {
     const view = (f) => this.views.get(f?.id);
@@ -116,6 +117,8 @@ export class Match {
     ev.on('heal', (e) => { if (near(e.x, e.z) && e.amount >= 50) H.damageNumber(e.x, e.z, e.amount, 'heal', 2.2); });
     ev.on('death', (e) => {
       view(e.target)?.onDeath?.();
+      const theme = this.themeOf(e.target);
+      if (theme && near(e.x, e.z, 20) && E.skinFx.death(theme, e.target.pos.x, e.target.pos.z)) view(e.target)?.vanish?.();
       if (near(e.x, e.z, 18)) A.play('ko');
       if (e.target === this.player) {
         const canBack = this.sim.respawnEnabled && this.player.canRespawn;
@@ -130,6 +133,8 @@ export class Match {
         E.bigExplosion(e.x, e.z, e.splashRadius, fx); A.play('bigBoom');
         const d = Math.hypot(e.x - this.player.pos.x, e.z - this.player.pos.z);
         this.app.rig.addShake(Math.max(0.2, 0.7 - d * 0.04));
+      } else if (E.skinFx.impact(this.themeOf(e.p.owner), e.x, e.z, e.splashRadius)) {   // themed impact (costumes)
+        if (e.splashRadius > 0) A.play('explosion', { volume: 0.7 });
       } else if (e.splashRadius > 0) { E.explosion(e.x, e.z, e.splashRadius, e.p.lob ? 0.5 : SHELL_HEIGHT, fx); A.play('explosion', { volume: 0.7 }); }
       else E.impact(e.style, e.x, e.z, fx);
     });
@@ -339,7 +344,7 @@ export class Match {
       this.aim.update(simDt, { x: px, z: pz }, this.aimDir, (this.aiming || this.touchAiming || !!abl) && p.alive, len, abl ? 1.3 : atk.kind === 'melee' ? 1.6 : 1.05, p.alive, abl ? (abl.splashRadius ?? 0.5) / 0.46 : false);
     }
 
-    this.effects.syncShells(this.sim.projectiles.pool, simDt, alpha, this.shellOffsets, (pr) => this.fxOf(pr.owner));
+    this.effects.syncShells(this.sim.projectiles.pool, simDt, alpha, this.shellOffsets, (pr) => this.fxOf(pr.owner), (pr) => this.themeOf(pr.owner));
     this.effects.update(simDt);
     this.world.update(simDt);
     const mode = this.logic.mode;

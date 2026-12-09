@@ -6,6 +6,7 @@ import { toon, outlineMaterial, place, cone, cylinder, lathe } from './ToonKit.j
 const ZONE_LOOK = {
   storm: { color: 0x6a8cff, edge: 0x9ff8ff },
   blizzard: { color: 0xbfe8ff, edge: 0xffffff },
+  smoke: { color: 0x5a3a8a, edge: 0xb36bff },
   fire: { color: 0xff6a1a, edge: 0xffd23f },
   heal: { color: 0x5fe07a, edge: 0xd8ffb0 },
 };
@@ -206,6 +207,7 @@ export class WorldFx {
         const x = z.x + Math.cos(a) * r, zz = z.z + Math.sin(a) * r;
         if (z.type === 'blizzard') this.effects.emit({ x, y: 2, z: zz, vx: Math.cos(e.t * 2) * 2, vy: -1.5, vz: Math.sin(e.t * 2) * 2, life: 1, s0: 0.07, s1: 0.03, color: 0xffffff, color2: 0xbfe8ff, drag: 0.5 });
         else if (z.type === 'fire') this.effects.flame(x, 0.2, zz);
+        else if (z.type === 'smoke') this.effects.emit({ x, y: 0.3, z: zz, vx: (Math.random() - 0.5) * 0.8, vy: 0.5, vz: (Math.random() - 0.5) * 0.8, life: 1.4, s0: 0.35, s1: 0.8, color: 0x6a4f8f, color2: 0x2a1f3a, drag: 1.2 });
         else if (z.type === 'heal') this.effects.emit({ x, y: 0.2, z: zz, vy: 1.2, life: 0.8, s0: 0.08, s1: 0, color: 0xd8ffb0, color2: 0x5fe07a, drag: 1 });
       }
     }
