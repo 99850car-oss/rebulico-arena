@@ -116,6 +116,15 @@ Ritmo: velocidade de andar ~32% menor que a original (≈2,8 quadrados/s), tiros
 
 Câmera no celular: cerca de 10% mais próxima que no PC (altura de visão 14 em vez de 15,5). No PC o layout completo continua igual.
 
+## Arena Infinita (modo roguelike)
+
+Modo solo de sobrevivência em ondas, num mapa próprio (arena quadrada com pilares, caixas e moitas):
+- Ondas de bots cada vez mais fortes: mais inimigos, níveis maiores e, a partir da onda 11, mais vida e dano. As primeiras ondas são mais leves.
+- A partir da onda 3 pode aparecer um ELITE (mais vida e dano). A cada 5 ondas vem o chefão TROMBAZORD.
+- Entre as ondas o jogo pausa e você escolhe 1 de 3 melhorias, que se acumulam até o fim da corrida: Couraça, Fúria, Tênis Turbo, Gatilho Leve, Bolsos Fundos, Carga Rápida, Fôlego, Vampiro, Barreira, Mira Longa, Espinhos e Lanche. Depois de escolher, você recupera 40% da vida.
+- Uma vida só. A pontuação é o número de ondas vencidas; o recorde fica salvo. Recompensas crescem com as ondas, e cada chefão derrotado dá 3 gemas.
+- Código: src/modes/ArenaMode.js. Testes: tests/arena.test.mjs.
+
 ## Registro de testes (somente o que foi executado)
 
 **Node (sem tela): 43 de 43 passando**

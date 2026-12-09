@@ -92,6 +92,11 @@ export class MatchLogic {
 
   /** One fixed simulation step: bots decide, the world advances, mode rules apply. */
   fixedStep() {
+    // Arena Infinita: the world waits while the player picks an upgrade (a bot player picks at once)
+    if (this.mode.awaitingChoice) {
+      if (this.opts.playerIsBot) this.mode.choosePerk(Math.floor(this.rand() * 3));
+      else return;
+    }
     for (const b of this.brains) b.update(SIM_DT);
     this.bossBrain?.update(SIM_DT);
     this.sim.step(SIM_DT);

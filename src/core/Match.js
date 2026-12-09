@@ -83,6 +83,9 @@ export class Match {
       view(fighter)?.onRespawn?.();
       if (fighter === this.player) A.play('spawn');
     });
+    // Arena Infinita: pick an upgrade between waves (the world is frozen until a card is chosen)
+    ev.on('perkChoice', (e) => this.app.showPerks(e));
+    ev.on('waveStart', (e) => { A.play(e.boss ? 'superReady' : 'spawn'); });
     ev.on('despawn', ({ fighter }) => { view(fighter)?.dispose(); this.views.delete(fighter.id); H.removeFighter(fighter.id); });
     ev.on('attackStart', ({ fighter }) => view(fighter)?.onAttackStart?.());
     ev.on('shot', (e) => {

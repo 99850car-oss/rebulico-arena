@@ -39,7 +39,7 @@ export function defaultProfile() {
     pass: { xp: 0, claimed: [] },
     challenges: { day: '', list: [] },
     history: [], // last results (ranking/records)
-    records: { bestShowdown: 0, wins: 0, matches: 0, kos: 0, bossKills: 0 },
+    records: { bestShowdown: 0, wins: 0, matches: 0, kos: 0, bossKills: 0, bestArena: 0 },
     lastMode: 'showdown', lastTheme: 'desert', difficulty: 'normal',
   };
 }
@@ -186,6 +186,12 @@ export class Profile {
     if (result.won) d.records.wins++;
     d.records.kos += stats.kills ?? 0;
     if (result.bossDefeated) d.records.bossKills++;
+    if (result.mode === 'arena') {
+      d.records.bossKills += result.bossKills ?? 0;
+      r.newRecord = (result.cleared ?? 0) > (d.records.bestArena ?? 0);
+      d.records.bestArena = Math.max(d.records.bestArena ?? 0, result.cleared ?? 0);
+      r.best = d.records.bestArena;
+    }
     if (result.mode === 'showdown' || result.mode === 'duo') d.records.bestShowdown = d.records.bestShowdown ? Math.min(d.records.bestShowdown, result.placement) : result.placement;
     const inc = { damage: stats.damageDealt ?? 0, kills: stats.kills ?? 0, wins: result.won ? 1 : 0, obstacles: stats.obstacles ?? 0, healing: stats.healing ?? 0, specials: stats.specials ?? 0, top3: (result.placement ?? 99) <= 3 ? 1 : 0, matches: 1 };
     this.ensureChallenges();
@@ -210,6 +216,10 @@ export function computeRewards(result, currentTrophies = 0) {
     case 'duo': trophies = [9, 7, 4, 0, -3][Math.max(0, (result.placement ?? 5) - 1)] ?? -3; coins += Math.max(0, 6 - (result.placement ?? 5)) * 6; break;
     case 'domination': case 'crystals': case 'elimination':
       trophies = result.draw ? 0 : result.won ? 8 : -4; coins += result.won ? 30 : 10; break;
+    case 'arena': { // score = waves cleared
+      const w = result.cleared ?? 0;
+      trophies = Math.max(-2, Math.min(12, w - 3)); coins += w * 8; xp += w * 6; gems = (result.bossKills ?? 0) * 3; break;
+    }
     case 'boss': trophies = 0; coins += result.won ? 120 : 20; gems = result.won ? 15 : 0; xp += result.won ? 60 : 10; break;
     default: coins = 0; xp = 5; break; // training
   }

@@ -18,7 +18,7 @@ const GFX_PRESETS = [
   { id: 'balanced', label: 'Equilibrado', quality: 'medium', shadows: false, resolution: 1 },
   { id: 'pretty', label: 'Bonito', quality: 'high', shadows: true, resolution: 1 },
 ];
-const MODE_ORDER = ['showdown', 'duo', 'domination', 'crystals', 'elimination', 'boss', 'training'];
+const MODE_ORDER = ['showdown', 'duo', 'arena', 'domination', 'crystals', 'elimination', 'boss', 'training'];
 const ABILITY_TEXT = {
   projectile: 'Projétil', melee: 'Corpo a corpo', zone: 'Área persistente', meteor: 'Ataque em área atrasado', leap: 'Salto com impacto',
   dashChain: 'Investidas encadeadas', shield: 'Escudo', invisibility: 'Invisibilidade', turret: 'Torre', harden: 'Redução de dano', dash: 'Avanço rápido', iceWall: 'Parede temporária',
@@ -352,6 +352,13 @@ export class Screens {
   }
 
   // ------------------------------------------------------------------ PAUSE / RESULTS
+  render_perks(d) {
+    const cards = d.options.map((o, i) => `<button class="perk-card" data-act="pickPerk" data-i="${i}">
+        <span class="perk-ico">${o.icon}</span><b>${o.name}</b><small>${o.desc}</small>${o.stacks ? `<em>Você tem: ${o.stacks}</em>` : ''}</button>`).join('');
+    return `<section class="perks"><h2>Onda ${d.wave} vencida!</h2><p class="perks-sub">Escolha uma melhoria · ela vale até o fim da corrida</p>
+      <div class="perk-row">${cards}</div></section>`;
+  }
+
   render_pause(d) {
     return `<section class="panel pause"><h2>Pausa</h2>
       <div class="col"><button class="btn primary" data-act="resume">Retomar</button>
@@ -363,8 +370,17 @@ export class Screens {
 
   render_results(d) {
     const r = d.result, w = d.rewards, s = d.stats;
-    const title = r.draw ? 'Empate' : r.won ? (r.placement ? `${r.placement}º lugar` : 'Vitória!') : r.placement ? `${r.placement}º lugar` : r.timeout ? 'Tempo esgotado' : 'Derrota';
     const line = (label, v, cls = '') => `<div class="rw ${cls}"><span>${label}</span><b>${v}</b></div>`;
+    if (r.mode === 'arena') {
+      const best = w.best ?? 0;
+      return `<section class="panel results ${w.newRecord ? 'won' : 'lost'}"><h2>${w.newRecord ? 'Novo recorde!' : 'Fim da corrida'}</h2>
+        <p class="cd-sub">${MODE_INFO.arena.name} · ${r.cleared} onda${r.cleared === 1 ? '' : 's'} vencida${r.cleared === 1 ? '' : 's'}${r.bossKills ? ` · ${r.bossKills} chefão derrotado${r.bossKills > 1 ? 's' : ''}` : ''} · recorde: ${best}</p>
+        <div class="rewards">${line('Troféus', `${w.trophies >= 0 ? '+' : ''}${w.trophies}`, w.trophies >= 0 ? 'up' : 'down')}${line('Moedas', `+${w.coins}`)}${line('Experiência', `+${w.xp}`)}${w.gems ? line('Gemas', `+${w.gems}`) : ''}</div>
+        ${w.levelUp ? `<p class="levelup">Você subiu para o nível ${w.levelUp}!</p>` : ''}
+        <div class="row end"><button class="btn" data-act="home">Menu</button><button class="btn primary" data-act="play">Nova corrida</button></div></section>`;
+    }
+    const title = r.draw ? 'Empate' : r.won ? (r.placement ? `${r.placement}º lugar` : 'Vitória!') : r.placement ? `${r.placement}º lugar` : r.timeout ? 'Tempo esgotado' : 'Derrota';
+    // (line helper defined above)
     return `<section class="panel results ${r.won ? 'won' : 'lost'}"><h2>${title}</h2><p class="cd-sub">${MODE_INFO[r.mode].name}${r.score ? ` · ${r.score}` : ''}${r.of ? ` · de ${r.of}` : ''}</p>
       <div class="rewards">${line('Troféus', `${w.trophies >= 0 ? '+' : ''}${w.trophies}`, w.trophies >= 0 ? 'up' : 'down')}${line('Moedas', `+${w.coins}`)}${line('Experiência', `+${w.xp}`)}${w.gems ? line('Gemas', `+${w.gems}`) : ''}</div>
       ${w.levelUp ? `<p class="levelup">Você subiu para o nível ${w.levelUp}!</p>` : ''}
@@ -449,6 +465,7 @@ export class Screens {
       case 'pauseSettings': return this.show('settings', { inMatch: true });
       case 'restart': return app.startMatch(app.lastMatchOpts);
       case 'quit': return app.quitMatch();
+      case 'pickPerk': return app.pickPerk(Number(d.i));
       default: throw new Error(`Unknown action ${a}`);
     }
   }

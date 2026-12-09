@@ -84,7 +84,7 @@ export class App {
   }
 
   onScreen(name, data) {
-    if (name === 'pause' || (name === 'settings' && data.inMatch) || name === 'results') return;
+    if (name === 'pause' || (name === 'settings' && data.inMatch) || name === 'results' || name === 'perks') return;
     if (this.match) return;
     const shopPick = name === 'shop' && this.screens.compact ? this.screens.shopPick : null;
     const sel = shopPick ? shopPick.id : name === 'chars' ? data.id ?? this.profile.selected : this.profile.selected;
@@ -119,6 +119,22 @@ export class App {
     this.screens.show('results', { result, rewards, stats: this.match.player.stats });
   }
 
+  /** Arena Infinita: show the 3 upgrade cards; the match logic waits until one is picked. */
+  showPerks({ options, wave }) {
+    if (!this.match) return;
+    this.touch.show(false);
+    this.screens.show('perks', { options, wave, owned: { ...this.match.logic.mode.perks } });
+  }
+
+  pickPerk(i) {
+    const mode = this.match?.logic.mode;
+    if (!mode?.awaitingChoice) return;
+    mode.choosePerk(i);
+    this.screens.hide();
+    this.touch.show(true);
+    this.input.consume();
+  }
+
   quitMatch() {
     const m = this.match;
     if (m && !m.ended && m.opts.mode !== 'training') {
@@ -145,6 +161,7 @@ export class App {
     if (!this.screens.modal.hidden) { this.screens.closeModal(); return true; }
     if (this.match) {
       if (this.match.resultsShown) { this.quitMatch(); return true; }
+      if (this.screens.current === 'perks') return true; // choose a card first
       this.togglePause();
       return true;
     }
@@ -155,6 +172,7 @@ export class App {
   setPaused(v) {
     if (!this.match) return;
     if (this.match.resultsShown) return;
+    if (this.match.logic.mode.awaitingChoice) return; // upgrade cards are on screen
     this.paused = v;
     this.input.releaseAll();
     this.input.consume();

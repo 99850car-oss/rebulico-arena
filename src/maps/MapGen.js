@@ -137,7 +137,7 @@ function addRiver(g, R, horizontal) {
 // ---------------------------------------------------------------- public API
 /**
  * @param {'desert'|'lab'|'forest'|'frozen'} theme
- * @param {'showdown'|'teams'|'boss'} layout
+ * @param {'showdown'|'teams'|'boss'|'arena'} layout
  */
 export function generateMap(theme, layout) {
   if (!THEMES[theme]) throw new Error(`Unknown theme ${theme}`);
@@ -192,6 +192,16 @@ export function generateMap(theme, layout) {
     for (const [i, j] of [[2, 2], [n - 4, 2], [2, n - 4], [n - 4, n - 4]]) g.blob(i + 1, j + 1, 1.8, 'g', R);
     spawns = [{ i: n / 2 - 3, j: n - 4, team: 0 }, { i: n / 2, j: n - 3, team: 0 }, { i: n / 2 + 3, j: n - 4, team: 0 }];
     objectives.boss = { i: n / 2, j: 9 };
+    ensureConnected(g, n / 2, n / 2);
+  } else if (layout === 'arena') {
+    // Arena Infinita: square pit, the hero starts in the middle; pillars and crates for cover, bushes in the corners
+    const n = 28;
+    g = new Grid(n, n);
+    for (const [i, j] of [[7, 7], [n - 9, 7], [7, n - 9], [n - 9, n - 9]]) g.rect(i, j, 2, 2, '#');
+    for (const [i, j, w, h] of [[n / 2 - 1, 4, 2, 1], [n / 2 - 1, n - 5, 2, 1], [4, n / 2 - 1, 1, 2], [n - 5, n / 2 - 1, 1, 2]]) g.rect(i, j, w, h, 'X');
+    for (const [i, j] of [[2, 2], [n - 4, 2], [2, n - 4], [n - 4, n - 4]]) g.blob(i + 1, j + 1, 1.7, 'g', R);
+    spawns = [{ i: n / 2, j: n / 2, team: 0 }];
+    objectives.center = { i: n / 2, j: n / 2 };
     ensureConnected(g, n / 2, n / 2);
   } else {
     throw new Error(`Unknown layout ${layout}`);

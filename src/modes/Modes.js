@@ -2,6 +2,7 @@
 // state, and expose status() for the HUD plus hints for bots (botObjective / dangerAt / roamPoint).
 import { applyDamage } from '../combat/Damage.js';
 import { PLAYABLE } from '../characters/CharacterDefs.js';
+import { makeArenaMode } from './ArenaMode.js';
 
 export const MODE_INFO = {
   showdown: { id: 'showdown', name: 'Sobrevivência Solo', layout: 'showdown', desc: '10 lutadores, cristais de força e gás que fecha o mapa. Último de pé vence.', players: '1 vs 9 bots' },
@@ -9,6 +10,7 @@ export const MODE_INFO = {
   domination: { id: 'domination', name: 'Dominação 3x3', layout: 'teams', desc: 'Controle as 3 áreas: cada área dominada soma pontos. 100 pontos vencem.', players: '3 vs 3' },
   crystals: { id: 'crystals', name: 'Caça aos Cristais', layout: 'teams', desc: 'Junte 10 cristais do centro e segure por 15 s. Quem cai derruba os cristais.', players: '3 vs 3' },
   elimination: { id: 'elimination', name: 'Arena de Eliminação', layout: 'teams', desc: 'Sem renascer. Vence a rodada quem eliminar o time rival. Melhor de 3.', players: '3 vs 3' },
+  arena: { id: 'arena', name: 'Arena Infinita', layout: 'arena', desc: 'Roguelike: ondas cada vez mais fortes, escolha 1 de 3 melhorias entre elas e enfrente o chefão a cada 5 ondas. Uma vida só.', players: 'solo · ondas' },
   boss: { id: 'boss', name: 'Batalha contra Chefão', layout: 'boss', desc: 'Três heróis contra o TROMBAZORD: fases, ataques sinalizados e recompensa especial.', players: '3 cooperando' },
   training: { id: 'training', name: 'Campo de Treino', layout: 'training', desc: 'Bonecos de treino para testar personagens sem pressão.', players: 'livre' },
 };
@@ -400,6 +402,7 @@ export class TrainingMode extends BaseMode {
   status() { return { title: MODE_INFO.training.name, timer: this.time, lines: ['Teste ataques, especial (Espaço), E e Q'] }; }
 }
 
+let ArenaMode = null;
 export function createMode(match, opts) {
   switch (opts.mode) {
     case 'showdown': return new ShowdownMode(match, opts, false);
@@ -408,6 +411,7 @@ export function createMode(match, opts) {
     case 'crystals': return new CrystalHuntMode(match, opts);
     case 'elimination': return new EliminationMode(match, opts);
     case 'boss': return new BossMode(match, opts);
+    case 'arena': return new (ArenaMode ??= makeArenaMode(BaseMode, MODE_INFO))(match, opts);
     case 'training': return new TrainingMode(match, opts);
     default: throw new Error(`Unknown mode ${opts.mode}`);
   }
