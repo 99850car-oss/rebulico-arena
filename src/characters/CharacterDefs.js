@@ -157,6 +157,27 @@ export const CHARACTER_DEFS = {
   },
 };
 
+/**
+ * Game pace. The raw numbers above were tuned fast; these factors slow the whole game down evenly so
+ * there is time to read the fight on a phone: heroes walk ~32% slower (≈2.8 tiles/s), shots fly 25%
+ * slower (easier to see and dodge), ammo reloads 30% slower and attacks wind up 25% longer before
+ * they fire (readable tells). Applied once, to every definition.
+ */
+export const PACE = { move: 0.68, projectile: 0.75, reload: 1.3, windup: 1.25 };
+for (const d of Object.values(CHARACTER_DEFS)) {
+  if (d.speed) d.speed = +(d.speed * PACE.move).toFixed(3);
+  if (d.ammo?.reloadTime) d.ammo = { ...d.ammo, reloadTime: +(d.ammo.reloadTime * PACE.reload).toFixed(3) };
+  for (const k of ['attack', 'special', 'ultimate', 'secondary']) {
+    const a = d[k];
+    if (!a) continue;
+    const b = { ...a };
+    if (b.kind === 'projectile' && b.speed) b.speed = +(b.speed * PACE.projectile).toFixed(3);
+    if (b.windup) b.windup = +(b.windup * PACE.windup).toFixed(3);
+    if (b.burstInterval) b.burstInterval = +(b.burstInterval * PACE.windup).toFixed(3);
+    d[k] = b;
+  }
+}
+
 export const PLAYABLE = ['rex', 'nyx', 'volt', 'brutus', 'pix', 'ember', 'bloom', 'frost'];
 
 export function getDef(id) {

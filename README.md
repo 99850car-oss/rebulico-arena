@@ -112,6 +112,8 @@ Mira automática no celular: um toque rápido em ATK (ou ESP/Q) mira sozinho no 
 
 Texturas: os personagens usam texturas procedurais no shader (tecido, fios de cabelo, brilho em metal, luz de contorno) e cada skin temática ou lendária tem estampa própria (escamas, xadrez, bolinhas, estrelas brilhantes, painéis neon, lava, gelo, camuflagem, degradê). Arquivo: src/characters/Surfaces.js.
 
+Ritmo: velocidade de andar ~32% menor que a original (≈2,8 quadrados/s), tiros 25% mais lentos, recarga 30% mais lenta e ataques com 25% mais preparo (fator PACE em src/characters/CharacterDefs.js). Bots reagem com mais calma e, na Sobrevivência, passam os primeiros 16 s indo atrás das caixas; o gás começa aos 35 s.
+
 Câmera no celular: cerca de 10% mais próxima que no PC (altura de visão 14 em vez de 15,5). No PC o layout completo continua igual.
 
 ## Registro de testes (somente o que foi executado)

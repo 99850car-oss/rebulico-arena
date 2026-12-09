@@ -53,7 +53,8 @@ export class ShowdownMode extends BaseMode {
   constructor(match, opts, duo = false) {
     super(match, opts);
     this.duo = duo;
-    this.poisonStart = 22; this.poisonEnd = 150;
+    this.poisonStart = 35; this.poisonEnd = 200;
+    this.calmTime = 16; // opening: bots go for crystal boxes before hunting
     this.tick = 0;
     this.placements = []; // team ids in elimination order
   }

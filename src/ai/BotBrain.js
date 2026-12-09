@@ -6,9 +6,9 @@
 import { botCanSee } from '../combat/Visibility.js';
 
 export const DIFFICULTY = {
-  easy:   { label: 'Fácil',   reaction: 0.55, aimError: 0.3,  lead: 0,   dodge: 0.2,  think: 0.32, aggression: 0.45, abilityUse: 0.5 },
-  normal: { label: 'Normal',  reaction: 0.32, aimError: 0.15, lead: 0.6, dodge: 0.55, think: 0.22, aggression: 0.7,  abilityUse: 0.8 },
-  hard:   { label: 'Difícil', reaction: 0.16, aimError: 0.06, lead: 1,   dodge: 0.85, think: 0.15, aggression: 0.9,  abilityUse: 1 },
+  easy:   { label: 'Fácil',   reaction: 0.7,  aimError: 0.32, lead: 0,   dodge: 0.15, think: 0.4,  aggression: 0.35, abilityUse: 0.4 },
+  normal: { label: 'Normal',  reaction: 0.45, aimError: 0.18, lead: 0.5, dodge: 0.45, think: 0.3,  aggression: 0.55, abilityUse: 0.7 },
+  hard:   { label: 'Difícil', reaction: 0.24, aimError: 0.08, lead: 0.9, dodge: 0.75, think: 0.2,  aggression: 0.8,  abilityUse: 0.9 },
 };
 
 let botSeq = 0;
@@ -97,8 +97,9 @@ export class BotBrain {
     // 3. mode objective with priority (carry gems home, defend a zone, revive...)
     const obj = this.mode?.botObjective?.(f);
     if (obj && obj.priority >= 2 && (!target || obj.priority >= 3)) { this.state = 'objective'; this.goal = obj; return; }
-    // 4. fight
-    if (target) {
+    // 4. fight — except during the calm opening (bots loot first; only fight back if attacked)
+    const calm = sim.time < (this.mode?.calmTime ?? 3) && !(recentlyHit && threat);
+    if (target && !calm) {
       const d = dist(f.pos, target.pos);
       this.state = hp < 0.5 && f.ammo < 1 && d < f.def.preferredRange ? 'retreat' : 'attack';
       return;
